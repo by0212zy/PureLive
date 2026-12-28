@@ -436,7 +436,7 @@ extension _RoomPlaybackOps on LiveRoomController {
 
   Future<void> _setAudioOnly({required bool enabled}) async {
     if (_audioOnly == enabled) return;
-    final audioIndex = enabled ? _audioOnlyQualityIndex() : -1;
+    final audioIndex = _audioOnlyQualityIndex();
     if (audioIndex >= 0) {
       // The room has a true pure-audio rendition: switch the playback link
       // instead of merely turning off the video track, and restore the
