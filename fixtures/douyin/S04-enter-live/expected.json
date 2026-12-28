@@ -78,6 +78,14 @@
           "https://pull-flv-f11-admin.douyinliving.com/media/stream-120120965258019666_md.flv?expire=1791107560&sign=0307ff13b445193beac66d15aef6b248&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&unique_id=zllocn-000119310752762962_015_krb_ru&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ",
           "http://pull-hls-f11.douyinliving.com/media/stream-120120965258019666_md.m3u8?expire=1791107560&sign=314b3426ec665a87e923ead1c91c4dbf&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ"
         ]
+      },
+      {
+        "id": "ao",
+        "quality": "纯音频",
+        "sort": -1,
+        "urls": [
+          "http://pull-flv-f11.douyinliving.com/media/stream-120120965258019666.flv?expire=1791107560&sign=d712eb1b5180877ba9904bc09d37d78e&s_anchor=1&only_audio=1&eupf_relay_mode=err&major_anchor_level=vip&arch_hrchy=s2&unique_id=qlcvwl-443393616637207662_436_mga&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ"
+        ]
       }
     ],
     "geometry": {

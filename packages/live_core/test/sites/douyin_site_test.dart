@@ -903,7 +903,7 @@ void main() {
       expect((room.danmakuData! as DouyinDanmakuArgs).userId, (legacy['danmakuData'] as Map)['userId']);
       expect((room.danmakuData! as DouyinDanmakuArgs).roomId, _roomId);
       final qualities = await site.getPlayQualities(detail: room);
-      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md']);
+      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md', 'ao']);
       expect(http.requests, hasLength(4), reason: 'the streams come with the detail');
     });
 
