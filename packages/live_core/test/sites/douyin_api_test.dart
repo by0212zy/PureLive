@@ -368,7 +368,7 @@ void main() {
       final expected = (legacy['qualities'] as List).cast<Map<String, dynamic>>();
       expect(expected.map((quality) => quality['id']), ['full_hd1', 'hd1', 'sd2', 'sd1']);
       final qualities = DouyinApi.qualities(parsed.streamUrl);
-      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md']);
+      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md', 'ao']);
       for (final old in expected) {
         final alias = DouyinApi.qualityFor(parsed.streamUrl, old['id'])!;
         expect(alias.data, old['urls'], reason: '${old['id']} is ${alias.id}');
@@ -539,6 +539,7 @@ void main() {
         'sd': (540, 952),
         'ld': (480, 847),
         'md': (240, 423),
+        'ao': (null, null),
       });
       expect(sizes('S04-enter-live', '547977714661')['origin'], (1920, 1080));
       // The game room's original quality declares no resolution anywhere:

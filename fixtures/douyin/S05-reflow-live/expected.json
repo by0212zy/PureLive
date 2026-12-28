@@ -78,6 +78,14 @@
           "https://pull-flv-f11-admin.douyinliving.com/media/stream-120120965258019666_md.flv?expire=1791107493&sign=1e80e03e09e546139bc0d62b50206891&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&rtm_expr_tag=reflow_room_info&unique_id=nrlaxi-764450926650128608_588_hpw_bd&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign",
           "http://pull-hls-f11.douyinliving.com/media/stream-120120965258019666_md.m3u8?expire=1791107493&sign=7d272c38c2ab92bad41b670456a20c5d&rtm_expr_tag=reflow_room_info&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign"
         ]
+      },
+      {
+        "id": "ao",
+        "quality": "纯音频",
+        "sort": -1,
+        "urls": [
+          "http://pull-flv-f11.douyinliving.com/media/stream-120120965258019666.flv?expire=1791107493&sign=79883855f52a4a7af1755e4c43b40606&s_anchor=1&arch_hrchy=s2&rtm_expr_tag=reflow_room_info&only_audio=1&eupf_relay_mode=err&major_anchor_level=vip&unique_id=fzieft-215581437840704554_510_yqt&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign"
+        ]
       }
     ],
     "geometry": {

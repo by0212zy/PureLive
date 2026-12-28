@@ -78,6 +78,14 @@
           "https://pull-flv-l11-admin.douyincdn.com/stage/stream-408388649177841809_md.flv?expire=1791107563&sign=e2d4d7ee393b3888ad800653af0b32b8&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&unique_id=rnzarz-804502892345983164_233_mog_rs&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT",
           "http://pull-hls-l11.douyincdn.com/stage/stream-408388649177841809_md.m3u8?expire=1791107563&sign=f7631eda68984d6d34292f3c1147723f&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT"
         ]
+      },
+      {
+        "id": "ao",
+        "quality": "纯音频",
+        "sort": -1,
+        "urls": [
+          "http://pull-flv-l11.douyincdn.com/stage/stream-408388649177841809.flv?expire=1791107563&sign=ad00e52d4cd68942d3c5b387bae3af83&major_anchor_level=common&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&unique_id=ghdbet-030744965666451189_740_ccm&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT"
+        ]
       }
     ],
     "geometry": {

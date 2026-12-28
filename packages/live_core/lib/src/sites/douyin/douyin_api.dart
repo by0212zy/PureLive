@@ -839,6 +839,7 @@ abstract final class DouyinApi {
     }
 
     final audioOnlyVariants = <_Variant>[];
+    final audioOnlyKeys = <String>{};
     final avc = _ranked(
       data: avcData,
       flvMap: flvMap,
@@ -849,6 +850,7 @@ abstract final class DouyinApi {
       defaultQuality: defaultQuality,
       codec: null,
       audioOnlyOut: audioOnlyVariants,
+      audioOnlyKeys: audioOnlyKeys,
     );
     final hevc = _ranked(
       data: hevcData,
@@ -925,11 +927,10 @@ abstract final class DouyinApi {
       kept.add(variant);
     }
     // Audio-only renditions are one extra selectable quality after every
-    // video tier; aliases keep old ids (`audio`, `audioonly`) resolvable.
+    // video tier; every audio-only key stays resolvable as an alias.
     if (audioOnlyVariants.isNotEmpty) {
-      final audioOnly = _mergeAudioOnly(audioOnlyVariants);
-      kept.add(audioOnly);
-      for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
+      kept.add(_mergeAudioOnly(audioOnlyVariants));
+      for (final key in audioOnlyKeys) {
         aliases.putIfAbsent(key, () => audioOnlyQualityId);
       }
     }
@@ -1005,6 +1006,9 @@ abstract final class DouyinApi {
 
     /// Collects audio-only renditions of the AVC pass for [DouyinApi.qualities].
     List<_Variant>? audioOnlyOut,
+
+    /// Every audio-only key seen in the AVC pass, for alias lookup.
+    Set<String>? audioOnlyKeys,
   }) {
     final variants = <_Variant>[];
     final levels = <String, int>{};
@@ -1031,6 +1035,7 @@ abstract final class DouyinApi {
       if (_audioOnly(key, lines)) {
         // Only the AVC pass contributes the selectable audio-only quality.
         if (codec == null) {
+          audioOnlyKeys?.add(key);
           audioOnlyOut?.add((
             quality: LivePlayQuality(
               quality: LiveQualityLabel.audioOnlyLabel,
