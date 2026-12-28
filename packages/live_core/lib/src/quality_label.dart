@@ -5,6 +5,9 @@ abstract final class LiveQualityLabel {
   /// Kept here so platforms, settings and player controls share one name.
   static const String audioOnlyLabel = '纯音频';
 
+  /// Whether a quality label names a selectable audio-only rendition.
+  static bool isAudioOnlyLabel(String label) => label.trim() == audioOnlyLabel;
+
   /// The label for a quality: a label already in Chinese is kept; known
   /// codes of [platform] are translated; otherwise the resolution, the raw
   /// label, the bitrate or the id is used, in that order.

@@ -314,7 +314,7 @@ class _RecordSettingsPageState extends ConsumerState<RecordSettingsPage> {
                   title: i18n('default_record_quality'),
                   selected: settings.defaultQuality,
                   options: [
-                    for (final value in recordQualityPreferences)
+                    for (final value in recordDefaultQualityChoices)
                       RecordOption(value: value, label: recordQualityLabel(value)),
                   ],
                   onSelected: (value) => _set(Settings.recordDefaultQuality, value),

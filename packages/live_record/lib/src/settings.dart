@@ -6,6 +6,11 @@ import 'package:meta/meta.dart';
 /// `PlayerConsts.resolutions`).
 const recordQualityPreferences = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅'];
 
+/// Choices of the "默认录制清晰度" setting: the five preferences plus the
+/// selectable audio-only rendition (Douyin's `ao`). Kept separate from
+/// [recordQualityPreferences] so the five-level ordering ladder is unchanged.
+const recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
+
 /// Recording settings with 3.x's defaults and bounds (3.x `RecorderConfig`
 /// and `RecordSettingsController`). Values out of range are normalized on
 /// construction, like 3.x's `normalizeStoredValues`. Storage is M9's; the
@@ -38,9 +43,9 @@ final class RecordSettings {
   }) : segmentTime = segmentTime.clamp(60, 3600),
        maxTaskCount = maxTaskCount.clamp(1, 10),
        maxCacheMB = maxCacheMB < 1 ? 1 : maxCacheMB,
-       defaultQuality = recordQualityPreferences.contains(defaultQuality)
+       defaultQuality = recordDefaultQualityChoices.contains(defaultQuality)
            ? defaultQuality
-           : recordQualityPreferences.first,
+           : recordDefaultQualityChoices.first,
        maxRetryCount = maxRetryCount.clamp(1, 20),
        retryDelay = retryDelay.clamp(5, 120),
        liveCheckInterval = liveCheckInterval.clamp(10, 300),
@@ -72,7 +77,7 @@ final class RecordSettings {
   /// Parent directory chosen by the user ('' for the default).
   final String savePath;
 
-  /// One of [recordQualityPreferences].
+  /// One of [recordDefaultQualityChoices].
   final String defaultQuality;
 
   /// Retries before falling back to waiting for the room (1–20).

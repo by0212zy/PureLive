@@ -173,6 +173,7 @@ extension _RoomPlaybackOps on LiveRoomController {
     int epoch, {
     required bool userChoice,
     bool preservePause = false,
+    bool temporary = false,
     RoomPlaybackPreferenceToken? preferenceToken,
   }) async {
     final requested = _qualities[index];
@@ -192,7 +193,7 @@ extension _RoomPlaybackOps on LiveRoomController {
       return false;
     }
     if (!_current(epoch)) return false;
-    if (!userChoice) _startup?.markUrls();
+    if (!userChoice && !temporary) _startup?.markUrls();
     if (!resolution.hasSources) {
       final error = StreamUnavailable(site.id, 'no urls');
       _logSiteFailure('urls', error);
@@ -237,7 +238,8 @@ extension _RoomPlaybackOps on LiveRoomController {
     // An audio-only rendition (Douyin's `ao`) plays in audio-only mode;
     // switching back to a video rendition restores the picture unless the
     // user had turned video off by hand.
-    final audioOnlyQuality = quality.quality == LiveQualityLabel.audioOnlyLabel;
+    final audioOnlyQuality = LiveQualityLabel.isAudioOnlyLabel(quality.quality);
+    if (!audioOnlyQuality) _qualityIdBeforeAudioOnly = null;
     if (audioOnlyQuality || _audioOnlyByQuality) {
       _audioOnlyByQuality = audioOnlyQuality;
       if (_audioOnly != audioOnlyQuality) {
@@ -245,13 +247,13 @@ extension _RoomPlaybackOps on LiveRoomController {
         _notify();
       }
     }
-    final startup = userChoice ? null : _takeStartup(epoch);
+    final startup = userChoice && !temporary ? null : _takeStartup(epoch);
     // Visitor chat may need its own browser/handshake. Start it alongside
     // the first decoder open, rather than adding that cost after playback.
-    if (!userChoice) unawaited(_syncDanmaku(force: true));
+    if (!userChoice && !temporary) unawaited(_syncDanmaku(force: true));
     if (!_current(epoch)) return false;
     final plan = _plan(resolution);
-    if (userChoice) {
+    if (userChoice && !temporary) {
       final room = _room;
       final token = preferenceToken ?? store.playbackPreferences.capture(room, quality: true);
       _preferenceCapture.arm(
@@ -434,6 +436,40 @@ extension _RoomPlaybackOps on LiveRoomController {
 
   Future<void> _setAudioOnly({required bool enabled}) async {
     if (_audioOnly == enabled) return;
+    final audioIndex = enabled ? _audioOnlyQualityIndex() : -1;
+    if (audioIndex >= 0) {
+      // The room has a true pure-audio rendition: switch the playback link
+      // instead of merely turning off the video track, and restore the
+      // previous video quality when the user cancels audio-only mode.
+      if (enabled && _qualityIndex != audioIndex && _stage == RoomStage.playing && !_switching && !_switchingLine) {
+        _qualityIdBeforeAudioOnly = _qualities[_qualityIndex].selectionId;
+        if (await _selectQualityAt(audioIndex, temporary: true)) return;
+        _qualityIdBeforeAudioOnly = null;
+        _audioOnlyByQuality = false;
+        _notify();
+      } else if (!enabled) {
+        final restoreId = _qualityIdBeforeAudioOnly;
+        _qualityIdBeforeAudioOnly = null;
+        var restore = restoreId == null
+            ? -1
+            : _qualities.indexWhere(
+                (quality) => quality.selectionId == restoreId && !LiveQualityLabel.isAudioOnlyLabel(quality.quality),
+              );
+        if (restore < 0) {
+          restore = _qualities.indexWhere((quality) => !LiveQualityLabel.isAudioOnlyLabel(quality.quality));
+        }
+        if (restore >= 0 &&
+            restore != _qualityIndex &&
+            _stage == RoomStage.playing &&
+            !_switching &&
+            !_switchingLine &&
+            await _selectQualityAt(restore, temporary: true)) {
+          return;
+        }
+      }
+    }
+    // No pure-audio rendition (or the link switch failed): keep the stream
+    // and just toggle the video track (3.x's headphone button).
     _audioOnly = enabled;
     if (!enabled && _sleepSession) {
       // Back to video ends the automatic sleep session (3.x).
@@ -443,6 +479,9 @@ extension _RoomPlaybackOps on LiveRoomController {
     _notify();
     await session.setAudioOnly(enabled: enabled);
   }
+
+  int _audioOnlyQualityIndex() =>
+      _qualities.indexWhere((quality) => LiveQualityLabel.isAudioOnlyLabel(quality.quality));
 
   void _setSleepTimer({required bool enabled, required int minutes}) {
     _sleepTimerFinished = false;
@@ -543,26 +582,28 @@ extension _RoomPlaybackOps on LiveRoomController {
     await _startStream(_epoch);
   }
 
-  Future<void> _selectQuality(int index) async {
+  Future<void> _selectQuality(int index) => _selectQualityAt(index, temporary: false);
+
+  Future<bool> _selectQualityAt(int index, {required bool temporary}) async {
     if (_archive case final archive?) {
       if (index >= 0 && index < _qualities.length && !archive.busy) {
         await archive.selectQuality('${_qualities[index].id}');
       }
-      return;
+      return false;
     }
-    if (_switching || _switchingLine || index < 0 || index >= _qualities.length) return;
-    if (_stage != RoomStage.playing) return;
+    if (_switching || _switchingLine || index < 0 || index >= _qualities.length) return false;
+    if (_stage != RoomStage.playing) return false;
     if (index == _qualityIndex) {
-      if (session.state.status == PlaybackStatus.playing) {
+      if (!temporary && session.state.status == PlaybackStatus.playing) {
         await _writePlaybackPreference(() => store.playbackPreferences.rememberQuality(_room, _qualities[index]));
       }
-      return;
+      return true;
     }
     _switching = true;
     _notify();
     try {
-      final token = store.playbackPreferences.capture(_room, quality: true);
-      await _openQuality(index, _epoch, userChoice: true, preferenceToken: token);
+      final token = temporary ? null : store.playbackPreferences.capture(_room, quality: true);
+      return await _openQuality(index, _epoch, userChoice: true, temporary: temporary, preferenceToken: token);
     } finally {
       _switching = false;
       _notify();

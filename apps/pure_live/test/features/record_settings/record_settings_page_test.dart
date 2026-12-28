@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:live_core/live_core.dart';
 import 'package:live_record/live_record.dart';
 import 'package:live_store/live_store.dart';
 import 'package:live_ui/live_ui.dart';
@@ -394,11 +395,14 @@ void main() {
     expect(find.text(withoutOrphan('保守模式 (适合极端弱网环境)')), findsOneWidget);
 
     await _tap(tester, find.text('默认录制清晰度'));
-    for (final quality in recordQualityPreferences) {
+    for (final quality in recordDefaultQualityChoices) {
       expect(find.byKey(ValueKey('record-option-$quality')), findsOneWidget);
     }
     await _tap(tester, find.byKey(const ValueKey('record-option-超清')));
     expect(harness.settings.defaultQuality, '超清');
+    await _tap(tester, find.text('默认录制清晰度'));
+    await _tap(tester, find.byKey(ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
+    expect(harness.settings.defaultQuality, LiveQualityLabel.audioOnlyLabel);
   });
 
   testWidgets('the size cap: greyed until the limit is on; its dialog explains and checks the number', (tester) async {
