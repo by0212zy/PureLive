@@ -401,7 +401,7 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('record-option-超清')));
     expect(harness.settings.defaultQuality, '超清');
     await _tap(tester, find.text('默认录制清晰度'));
-    await _tap(tester, find.byKey(ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
+    await _tap(tester, find.byKey(const ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
     expect(harness.settings.defaultQuality, LiveQualityLabel.audioOnlyLabel);
   });
 
