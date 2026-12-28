@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:live_core/live_core.dart';
 import 'package:live_media/live_media.dart';
@@ -13,6 +14,7 @@ import 'package:pure_live/features/live_play/layout/room_panel.dart';
 import 'package:pure_live/features/live_play/logic/room_controller.dart';
 import 'package:pure_live/features/live_play/player/replay_control_focus.dart';
 import 'package:pure_live/i18n/i18n.dart';
+import 'package:pure_live/routes/app_navigator.dart';
 import 'package:pure_live/shared/rooms/platform_texts.dart';
 import 'package:pure_live/shared/rooms/playback_lines.dart';
 
@@ -606,6 +608,11 @@ class RoomQualityLinePanel extends StatelessWidget {
         final qualityIndex = controller.qualityIndex.clamp(0, qualities.length - 1);
         final switching = controller.switching || controller.switchingLine;
         final roomKey = controller.room.identityKey;
+        final audioUrls = <String>[
+          for (final quality in qualities)
+            if (quality.quality == LiveQualityLabel.audioOnlyLabel && quality.data is List)
+              for (final url in quality.data! as List) '$url',
+        ];
         return PlaybackLineBuilder(
           session: controller.session,
           telemetry: controller.telemetry,
@@ -650,6 +657,26 @@ class RoomQualityLinePanel extends StatelessWidget {
                     },
                   ),
                 ),
+                if (audioUrls.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
+                  PanelCard(
+                    children: [
+                      for (final url in audioUrls)
+                        _AudioLinkTile(
+                          url: url,
+                          onCopy: () async {
+                            try {
+                              await Clipboard.setData(ClipboardData(text: url));
+                              AppNavigator.toast(i18n('toolbox_copy_success'));
+                            } on Object {
+                              AppNavigator.toast(i18n('toolbox_copy_failed'));
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                ],
                 if (playback.lineCount > 0) ...[
                   PanelGroupTitle(i18n('select_play_line')),
                   PanelCard(
@@ -873,6 +900,44 @@ class _ResetActionTile extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(label, style: theme.textTheme.bodyMedium?.regular.copyWith(color: tokens.inkSecondary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One audio-only stream address, shown in the quality/line drawer so users
+/// can see and copy the platform's audio link directly.
+class _AudioLinkTile extends StatelessWidget {
+  const new({required this.url, required this.onCopy, super.key});
+
+  final String url;
+  final Future<void> Function() onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = LiveColorTokens.of(context);
+    return InkWell(
+      onTap: () => unawaited(onCopy()),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                url,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.regular.copyWith(color: tokens.inkSecondary),
+              ),
+            ),
+            IconButton(
+              tooltip: i18n('copy_link'),
+              icon: Icon(AppIcons.copy, size: AppIconSizes.md, color: tokens.inkSecondary),
+              onPressed: () => unawaited(onCopy()),
             ),
           ],
         ),

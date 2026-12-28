@@ -38,7 +38,7 @@ abstract final class _PlayerSettings {
   /// 3.x's player engine; v4 plays everything with mpv, kept for backups.
   static const videoPlayerKey = StringSetting('videoPlayerKey', section: 'player', defaultValue: 'mpv');
 
-  /// Preferred quality name on Wi-Fi (`原画`, `蓝光8M`, `蓝光4M`, `超清`, `流畅`).
+  /// Preferred quality name on Wi-Fi (`原画`, `蓝光8M`, `蓝光4M`, `超清`, `流畅`, `纯音频`).
   static const preferResolution = StringSetting(
     'preferResolution',
     section: 'player',
@@ -54,8 +54,16 @@ abstract final class _PlayerSettings {
     allowed: resolutions,
   );
 
-  /// 3.x's quality names (player_consts.dart:25).
-  static const Set<String> resolutions = {'原画', '蓝光8M', '蓝光4M', '超清', '流畅'};
+  /// 3.x's quality names (player_consts.dart:25) plus the selectable
+  /// audio-only rendition for platforms that expose one (Douyin).
+  static const Set<String> resolutions = {
+    '原画',
+    '蓝光8M',
+    '蓝光4M',
+    '超清',
+    '流畅',
+    LiveQualityLabel.audioOnlyLabel,
+  };
 
   /// Hardware decoding.
   static const enableCodec = BoolSetting('enableCodec', section: 'player', defaultValue: true);

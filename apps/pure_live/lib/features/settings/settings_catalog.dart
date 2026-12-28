@@ -68,6 +68,7 @@ const Map<String, String> resolutionKeys = {
   '蓝光4M': 'prefer_resolution_option_blu_ray_4m',
   '超清': 'prefer_resolution_option_super_hd',
   '流畅': 'prefer_resolution_option_smooth',
+  LiveQualityLabel.audioOnlyLabel: 'tv_music_audio_only',
 };
 
 /// The follow refresh intervals (3.x `refresh_settings.dart`, 12 steps).

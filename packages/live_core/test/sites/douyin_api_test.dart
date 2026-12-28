@@ -766,29 +766,40 @@ void main() {
       expect(qualities.last.sort, 1000000);
     });
 
-    test('audio-only renditions are not video qualities (REG-DOUYIN-001)', () {
-      final qualities = DouyinApi.qualities(
-        streamUrl(
-          options: [
-            {'name': '原画', 'sdk_key': 'origin'},
-            {'name': 'ao', 'sdk_key': 'ao'},
-            {'name': 'audio', 'sdk_key': 'future_audio'},
-          ],
-          data: {
-            'origin': {
-              'main': {'flv': 'https://cdn.test/source.flv?expire=1'},
-            },
-            'ao': {
-              'main': {'flv': 'https://cdn.test/source.flv?expire=1&only_audio=1'},
-            },
-            'future_audio': {
-              'main': {'flv': 'https://cdn.test/future.flv?only_audio=true'},
-            },
+    test('audio-only renditions are one selectable quality (REG-DOUYIN-001)', () {
+      final url = streamUrl(
+        options: [
+          {'name': '原画', 'sdk_key': 'origin'},
+          {'name': 'ao', 'sdk_key': 'ao'},
+          {'name': 'audio', 'sdk_key': 'future_audio'},
+        ],
+        data: {
+          'origin': {
+            'main': {'flv': 'https://cdn.test/source.flv?expire=1'},
           },
-        ),
+          'ao': {
+            'main': {'flv': 'https://cdn.test/source.flv?expire=1&only_audio=1'},
+          },
+          'future_audio': {
+            'main': {'flv': 'https://cdn.test/future.flv?only_audio=true'},
+          },
+        },
       );
-      expect(qualities.map((quality) => quality.selectionId), ['origin']);
-      expect(qualities.single.quality, '原画');
+      final qualities = DouyinApi.qualities(url);
+      expect(qualities.map((quality) => quality.selectionId), ['origin', DouyinApi.audioOnlyQualityId]);
+      expect(qualities.first.quality, '原画');
+      expect(qualities.last.quality, LiveQualityLabel.audioOnlyLabel);
+      expect(qualities.last.manualOnly, isTrue);
+      expect(qualities.last.data, contains('https://cdn.test/future.flv?only_audio=true'));
+      final audio = DouyinApi.qualityFor(url, 'future_audio');
+      expect(audio?.selectionId, DouyinApi.audioOnlyQualityId);
+      final resolution = DouyinApi.resolution(
+        url,
+        quality: qualities.last,
+        webRid: '123456',
+        issuedAt: DateTime.utc(2026, 1, 1),
+      );
+      expect(resolution.lines.map((line) => line.url), contains('https://cdn.test/future.flv?only_audio=true'));
       expect(DouyinApi.qualities(null), isEmpty);
     });
 
@@ -1079,7 +1090,7 @@ void main() {
       }
     });
 
-    test('restriction (unified principle): a live detail without a video stream is unplayable', () {
+    test('restriction (unified principle): a live detail with no stream at all is unplayable', () {
       expect(enter(const {}, {'status': 2, 'stream_url': stream}).room.restriction, LiveRestriction.none);
       final bare = enter(const {}, {'status': 2}).room;
       expect((bare.isLiveNow, bare.restriction), (true, LiveRestriction.unplayable));
@@ -1090,7 +1101,7 @@ void main() {
           'flv_pull_url': {'ao': 'https://cdn.test/a.flv?only_audio=1'},
         },
       }).room;
-      expect(audioOnly.restriction, LiveRestriction.unplayable);
+      expect(audioOnly.restriction, LiveRestriction.none);
       expect(enter(const {}, {'status': 4}).room.restriction, isNull, reason: 'offline: nothing to restrict');
     });
 
