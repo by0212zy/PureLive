@@ -659,11 +659,12 @@ class RoomQualityLinePanel extends StatelessWidget {
                 ),
                 if (audioUrls.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.xs),
-                  PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
+                  const PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
                   PanelCard(
                     children: [
-                      for (final url in audioUrls)
+                      for (final (index, url) in audioUrls.indexed)
                         _AudioLinkTile(
+                          key: ValueKey('live-play-audio-link-$index'),
                           url: url,
                           onCopy: () async {
                             try {
