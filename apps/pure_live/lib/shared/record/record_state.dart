@@ -78,12 +78,17 @@ RecordTask? recordTaskOf(Iterable<RecordTask> tasks, LiveRoom room) =>
     tasks.where((task) => task.platform == room.platform && task.roomId == room.roomId).firstOrNull;
 
 /// The qualities offered for "这次录制": the room's own (as the platform
-/// names them, once each), else the settings' five preferences.
+/// names them, once each), including the audio-only rendition when the room
+/// has one, else the settings' five preferences.
 List<String> recordQualityChoices(List<LivePlayQuality> roomQualities) {
   final names = <String>[];
   for (final quality in RecordStreamResolver.orderQualities(roomQualities, recordQualityPreferences.first)) {
     final name = quality.quality.trim();
     if (name.isNotEmpty && !names.contains(name)) names.add(name);
+  }
+  if (roomQualities.any((quality) => LiveQualityLabel.isAudioOnlyLabel(quality.quality)) &&
+      !names.contains(LiveQualityLabel.audioOnlyLabel)) {
+    names.add(LiveQualityLabel.audioOnlyLabel);
   }
   return names.isEmpty ? recordQualityPreferences : names;
 }

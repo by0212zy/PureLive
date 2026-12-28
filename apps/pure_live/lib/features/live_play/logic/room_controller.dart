@@ -358,6 +358,11 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
   final Set<LiveSuperChatMessage> _readSuperChats = HashSet.identity();
   bool _audioOnly = false;
   bool _audioOnlyByQuality = false;
+
+  /// Selection id of the video quality playing before the audio-only button
+  /// switched the playback link to the room's pure-audio rendition, so
+  /// turning audio-only off restores that exact quality.
+  Object? _qualityIdBeforeAudioOnly;
   Timer? _sleepTimer;
   DateTime? _sleepDeadline;
   bool _sleepTimerFinished = false;
@@ -639,7 +644,8 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
   /// Keeps the current volume as this room's.
   Future<void> saveVolume() => _saveVolume();
 
-  /// Turns video off or on (3.x's headphone button); the stream stays.
+  /// Turns video off or on (3.x's headphone button). When the room offers a
+  /// pure-audio rendition, the playback link switches to it and back.
   Future<void> setAudioOnly({required bool enabled}) => _setAudioOnly(enabled: enabled);
 
   /// Shows or hides gifts in the chat list of every room (the setting).

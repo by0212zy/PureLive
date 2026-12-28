@@ -1,3 +1,4 @@
+import 'package:live_core/live_core.dart';
 import 'package:pure_live/i18n/i18n.dart';
 
 // The words of the recording settings (docs/A-界面设计/A10-录制界面/A10.2-录制设置 c5, c6): units
@@ -41,6 +42,7 @@ String recordQualityLabel(String value) => i18nOr(switch (value) {
   '蓝光4M' => 'prefer_resolution_option_blu_ray_4m',
   '超清' => 'prefer_resolution_option_super_hd',
   '流畅' => 'prefer_resolution_option_smooth',
+  LiveQualityLabel.audioOnlyLabel => 'tv_music_audio_only',
   _ => value,
 }, value);
 

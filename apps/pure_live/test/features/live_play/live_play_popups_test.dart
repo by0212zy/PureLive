@@ -1033,6 +1033,20 @@ void main() {
         recordQualityChoices(const [LivePlayQuality(quality: '原画', id: 1), LivePlayQuality(quality: '流畅', id: 2)]),
         ['原画', '流畅'],
       );
+      const withAudioOnly = [
+        LivePlayQuality(quality: '原画', id: 1),
+        LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
+      ];
+      expect(recordQualityChoices(withAudioOnly), ['原画', LiveQualityLabel.audioOnlyLabel]);
+      expect(recordDefaultQuality(withAudioOnly, LiveQualityLabel.audioOnlyLabel), LiveQualityLabel.audioOnlyLabel);
+      expect(
+        recordDefaultQuality(const [LivePlayQuality(quality: '原画', id: 1)], LiveQualityLabel.audioOnlyLabel),
+        '原画',
+      );
+      expect(
+        RecordSettings(defaultQuality: LiveQualityLabel.audioOnlyLabel).defaultQuality,
+        LiveQualityLabel.audioOnlyLabel,
+      );
       expect(recordDefaultQuality(const [], '超清'), '超清');
       const inke = [
         LivePlayQuality(quality: 'FLV', id: 'flv', codec: 'avc'),

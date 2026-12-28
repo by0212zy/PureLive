@@ -238,6 +238,38 @@ void main() {
     sleeping.dispose();
   });
 
+  test(
+    'the audio-only button switches the link to the pure-audio rendition and restores the previous quality',
+    () async {
+      final site = FakeSite(liveRoom())
+        ..qualities = [
+          const LivePlayQuality(quality: '原画', id: 10000),
+          const LivePlayQuality(quality: '超清', id: 250),
+          LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
+        ];
+      final controller = controllerFor(site);
+      await controller.start();
+      await settle();
+      expect(controller.qualityIndex, 0);
+      expect(engine.opens.last.uri.path, '/10000.flv');
+
+      await controller.setAudioOnly(enabled: true);
+      expect(controller.audioOnly, isTrue);
+      expect(session.state.audioOnly, isTrue);
+      expect(controller.qualities[controller.qualityIndex].quality, LiveQualityLabel.audioOnlyLabel);
+      expect(engine.opens.last.uri.path, '/ao.flv');
+      // A temporary audio-only toggle does not overwrite the room's remembered quality.
+      expect(store.playbackPreferences.of(controller.room).qualityIndex(controller.qualities), isNull);
+
+      await controller.setAudioOnly(enabled: false);
+      expect(controller.audioOnly, isFalse);
+      expect(session.state.audioOnly, isFalse);
+      expect(controller.qualities[controller.qualityIndex].quality, '原画');
+      expect(engine.opens.last.uri.path, '/10000.flv');
+      controller.dispose();
+    },
+  );
+
   test("the room volume is kept under 3.x's key", () async {
     final controller = controllerFor(FakeSite(liveRoom()));
     await controller.start();
