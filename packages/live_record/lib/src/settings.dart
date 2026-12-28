@@ -9,7 +9,7 @@ const recordQualityPreferences = ['原画', '蓝光8M', '蓝光4M', '超清', '�
 /// Choices of the "默认录制清晰度" setting: the five preferences plus the
 /// selectable audio-only rendition (Douyin's `ao`). Kept separate from
 /// [recordQualityPreferences] so the five-level ordering ladder is unchanged.
-const recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
+const List<String> recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
 
 /// Recording settings with 3.x's defaults and bounds (3.x `RecorderConfig`
 /// and `RecordSettingsController`). Values out of range are normalized on
