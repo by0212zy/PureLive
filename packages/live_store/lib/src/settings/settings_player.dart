@@ -56,14 +56,7 @@ abstract final class _PlayerSettings {
 
   /// 3.x's quality names (player_consts.dart:25) plus the selectable
   /// audio-only rendition for platforms that expose one (Douyin).
-  static const Set<String> resolutions = {
-    '原画',
-    '蓝光8M',
-    '蓝光4M',
-    '超清',
-    '流畅',
-    LiveQualityLabel.audioOnlyLabel,
-  };
+  static const Set<String> resolutions = {'原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel};
 
   /// Hardware decoding.
   static const enableCodec = BoolSetting('enableCodec', section: 'player', defaultValue: true);
