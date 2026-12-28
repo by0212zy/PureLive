@@ -245,7 +245,7 @@ void main() {
         ..qualities = [
           const LivePlayQuality(quality: '原画', id: 10000),
           const LivePlayQuality(quality: '超清', id: 250),
-          LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
+          const LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
         ];
       final controller = controllerFor(site);
       await controller.start();
