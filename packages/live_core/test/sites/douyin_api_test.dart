@@ -797,7 +797,7 @@ void main() {
         url,
         quality: qualities.last,
         webRid: '123456',
-        issuedAt: DateTime.utc(2026, 1, 1),
+        issuedAt: DateTime.utc(2026),
       );
       expect(resolution.lines.map((line) => line.url), contains('https://cdn.test/future.flv?only_audio=true'));
       expect(DouyinApi.qualities(null), isEmpty);

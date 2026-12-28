@@ -930,7 +930,7 @@ abstract final class DouyinApi {
       final audioOnly = _mergeAudioOnly(audioOnlyVariants);
       kept.add(audioOnly);
       for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
-        aliases.putIfAbsent(key, () => audioOnly.quality.id);
+        aliases.putIfAbsent(key, () => audioOnlyQualityId);
       }
     }
     return (list: kept, aliases: aliases);
