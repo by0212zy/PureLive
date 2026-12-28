@@ -41,7 +41,7 @@ abstract final class _RecorderSettings {
   /// The recording quality preference, best first (3.x
   /// `PlayerConsts.resolutions`; the stored values are 3.x's), plus the
   /// selectable audio-only rendition (Douyin's `ao`).
-  static const recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel];
+  static const List<String> recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel];
 
   /// Default recording quality, one of [recordQualityChoices].
   static const recordDefaultQuality = StringSetting(
