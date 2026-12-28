@@ -234,6 +234,17 @@ extension _RoomPlaybackOps on LiveRoomController {
     _failure = null;
     _notify();
     final quality = _qualities[playing];
+    // An audio-only rendition (Douyin's `ao`) plays in audio-only mode;
+    // switching back to a video rendition restores the picture unless the
+    // user had turned video off by hand.
+    final audioOnlyQuality = quality.quality == LiveQualityLabel.audioOnlyLabel;
+    if (audioOnlyQuality || _audioOnlyByQuality) {
+      _audioOnlyByQuality = audioOnlyQuality;
+      if (_audioOnly != audioOnlyQuality) {
+        _audioOnly = audioOnlyQuality;
+        _notify();
+      }
+    }
     final startup = userChoice ? null : _takeStartup(epoch);
     // Visitor chat may need its own browser/handshake. Start it alongside
     // the first decoder open, rather than adding that cost after playback.
@@ -262,6 +273,9 @@ extension _RoomPlaybackOps on LiveRoomController {
         onTiming: startup == null ? null : _logTiming,
       ),
     );
+    if (_audioOnly != session.state.audioOnly) {
+      await session.setAudioOnly(enabled: _audioOnly);
+    }
     _preferenceCapture.observeCurrent();
     return _current(epoch);
   }

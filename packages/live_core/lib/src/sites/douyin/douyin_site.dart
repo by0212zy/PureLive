@@ -746,15 +746,15 @@ final class DouyinSite extends LiveSite
     _ => (await getRoomDetailForRefresh(roomId: detail.roomId)).data! as DouyinRoomData,
   };
 
-  /// The video qualities, best first; an offline room, or a live one without
-  /// video (only audio or no stream; the detail marks it
-  /// [LiveRestriction.unplayable]), is `StreamUnavailable` (3.x gave an empty
-  /// list).
+  /// The video qualities best first, followed by one selectable
+  /// `纯音频` quality when the room offers an audio
+  /// rendition. A room with no stream at all (marked
+  /// [LiveRestriction.unplayable]) is `StreamUnavailable`.
   @override
   Future<List<LivePlayQuality>> getPlayQualities({required LiveRoom detail}) async {
     final data = await _data(detail);
     final qualities = DouyinApi.qualities(data.streamUrl);
-    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room ${data.webRid}: no video stream');
+    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room ${data.webRid}: no stream');
     return qualities;
   }
 
@@ -793,7 +793,7 @@ final class DouyinSite extends LiveSite
     final fetched = await _fetch(webRid);
     final streamUrl = fetched.room.streamUrl;
     final qualities = DouyinApi.qualities(streamUrl);
-    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room $webRid: no video stream');
+    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room $webRid: no stream');
     return DouyinApi.resolution(
       streamUrl,
       quality: DouyinApi.qualityFor(streamUrl, quality.id) ?? qualities.first,

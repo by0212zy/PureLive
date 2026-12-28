@@ -1,6 +1,10 @@
 /// Converts platform quality codes into stable Chinese labels without
 /// changing the opaque identifier used to request that stream.
 abstract final class LiveQualityLabel {
+  /// The label of a selectable audio-only rendition (e.g. Douyin's `ao`).
+  /// Kept here so platforms, settings and player controls share one name.
+  static const String audioOnlyLabel = '纯音频';
+
   /// The label for a quality: a label already in Chinese is kept; known
   /// codes of [platform] are translated; otherwise the resolution, the raw
   /// label, the bitrate or the id is used, in that order.

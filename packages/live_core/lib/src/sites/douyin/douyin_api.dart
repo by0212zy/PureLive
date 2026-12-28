@@ -95,6 +95,10 @@ abstract final class DouyinApi {
   /// (at most a quarter of its lifetime).
   static const Duration leaseLead = Duration(minutes: 10);
 
+  /// Stable id of the merged audio-only rendition (`ao` / `audio` / any URL
+  /// with `only_audio=1`), exposed as a selectable quality.
+  static const String audioOnlyQualityId = 'ao';
+
   /// Room ids of more than 16 digits are per-broadcast room_ids (3.x's rule);
   /// shorter ones are web_rids, the room's lasting identity.
   static bool isRoomId(String id) => RegExp(r'^\d{17,}$').hasMatch(id.trim());
@@ -453,8 +457,9 @@ abstract final class DouyinApi {
   /// - [LiveRoom.startedAt] is `start_time`, else `create_time` (Unix
   ///   seconds; only reflow has them, lists write a placeholder 0);
   /// - [LiveRoom.restriction] is [LiveRestriction.unplayable] when
-  ///   `stream_url` has no video quality for this client (the platform says
-  ///   live but gives no stream), else [LiveRestriction.none]. Douyin's own
+  ///   `stream_url` has neither a video nor an audio-only quality for this
+  ///   client (the platform says live but gives no stream), else
+  ///   [LiveRestriction.none]. Douyin's own
   ///   paid and secret-room fields (`paid_live_data.paid_type`,
   ///   `basis.secret_room`) were 0 or absent in every recorded room, so they
   ///   are not read.
@@ -687,8 +692,11 @@ abstract final class DouyinApi {
   ///   `hls_pull_url_map` maps are joined by sdk_key, case-insensitively,
   ///   never by position (REG-DOUYIN-004); the id is the lower-case key and
   ///   [LivePlayQuality.data] its URLs;
-  /// - audio-only keys (`ao`, or every URL `only_audio=1`) are left out
-  ///   (REG-DOUYIN-001);
+  /// - audio-only keys (`ao`, `audio`, or every URL `only_audio=1`) are merged
+  ///   into one selectable [LiveQualityLabel.audioOnlyLabel] quality at the
+  ///   end of the list, excluded from automatic tier selection via
+  ///   `manualOnly` (so it is only chosen when the user asks for it);
+  /// - when the room offers only audio, that quality is still playable;
   /// - known keys rank by tier, others by level, then bitrate
   ///   (REG-DOUYIN-005);
   /// - keys with the same URLs are one quality, the better-ranked
@@ -830,6 +838,7 @@ abstract final class DouyinApi {
       if (text.isNotEmpty) descriptors.putIfAbsent(text, () => const {});
     }
 
+    final audioOnlyVariants = <_Variant>[];
     final avc = _ranked(
       data: avcData,
       flvMap: flvMap,
@@ -839,6 +848,7 @@ abstract final class DouyinApi {
       defaultKey: defaultKey,
       defaultQuality: defaultQuality,
       codec: null,
+      audioOnlyOut: audioOnlyVariants,
     );
     final hevc = _ranked(
       data: hevcData,
@@ -914,7 +924,40 @@ abstract final class DouyinApi {
       candidates.add(kept.length);
       kept.add(variant);
     }
+    // Audio-only renditions are one extra selectable quality after every
+    // video tier; aliases keep old ids (`audio`, `audioonly`) resolvable.
+    if (audioOnlyVariants.isNotEmpty) {
+      final audioOnly = _mergeAudioOnly(audioOnlyVariants);
+      kept.add(audioOnly);
+      for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
+        aliases.putIfAbsent(key, () => audioOnly.quality.id);
+      }
+    }
     return (list: kept, aliases: aliases);
+  }
+
+  /// Merges every audio-only variant into one selectable quality, keeping
+  /// the declared FLV and HLS audio lines in order.
+  static _Variant _mergeAudioOnly(List<_Variant> variants) {
+    final lines = <_Line>[];
+    final seen = <String>{};
+    for (final variant in variants) {
+      for (final line in variant.lines) {
+        if (seen.add(line.url.toString())) lines.add(line);
+      }
+    }
+    return (
+      quality: LivePlayQuality(
+        quality: LiveQualityLabel.audioOnlyLabel,
+        id: audioOnlyQualityId,
+        sort: -1,
+        data: List<String>.unmodifiable([for (final line in lines) line.url.toString()]),
+        manualOnly: true,
+      ),
+      lines: lines,
+      codec: null,
+      size: null,
+    );
   }
 
   /// [target] with [lines] (union by host, path and codec), its H.264
@@ -959,6 +1002,9 @@ abstract final class DouyinApi {
 
     /// The codec of every line here (`null`: read it from the quality).
     required String? codec,
+
+    /// Collects audio-only renditions of the AVC pass for [DouyinApi.qualities].
+    List<_Variant>? audioOnlyOut,
   }) {
     final variants = <_Variant>[];
     final levels = <String, int>{};
@@ -981,7 +1027,25 @@ abstract final class DouyinApi {
       add(main?['hls'], StreamFormat.hls);
       add(_lookup(flvMap, key), StreamFormat.flv);
       add(_lookup(hlsMap, key), StreamFormat.hls);
-      if (lines.isEmpty || _audioOnly(key, lines)) continue;
+      if (lines.isEmpty) continue;
+      if (_audioOnly(key, lines)) {
+        // Only the AVC pass contributes the selectable audio-only quality.
+        if (codec == null) {
+          audioOnlyOut?.add((
+            quality: LivePlayQuality(
+              quality: LiveQualityLabel.audioOnlyLabel,
+              id: audioOnlyQualityId,
+              sort: -1,
+              data: List<String>.unmodifiable([for (final line in lines) line.url.toString()]),
+              manualOnly: true,
+            ),
+            lines: lines,
+            codec: null,
+            size: null,
+          ));
+        }
+        continue;
+      }
 
       final id = key;
       final bitRate = jsonInt(descriptor['v_bit_rate']) ?? jsonInt(sdk['vbitrate']);

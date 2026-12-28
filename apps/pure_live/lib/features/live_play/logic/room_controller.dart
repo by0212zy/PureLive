@@ -360,6 +360,7 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
   List<LiveSuperChatMessage> _superChatHistory = const [];
   final Set<LiveSuperChatMessage> _readSuperChats = HashSet.identity();
   bool _audioOnly = false;
+  bool _audioOnlyByQuality = false;
   Timer? _sleepTimer;
   DateTime? _sleepDeadline;
   bool _sleepTimerFinished = false;
