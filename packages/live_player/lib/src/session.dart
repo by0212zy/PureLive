@@ -578,7 +578,6 @@ final class PlaybackSession {
     if (_disposed ||
         engine is! LiveRewindCache ||
         (_plan?.onDemand ?? true) ||
-        _state.audioOnly ||
         _state.recovery != 0 ||
         !const {PlaybackStatus.playing, PlaybackStatus.paused}.contains(_state.status)) {
       return null;

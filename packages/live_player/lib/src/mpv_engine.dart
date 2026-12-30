@@ -336,7 +336,9 @@ final class MpvEngine
   @override
   Future<void> open(EngineMedia media) async {
     _rewindBudget.reset();
-    final diskRewind = config.liveRewindEnabled && _diskRewindUsable && !media.onDemand && !media.audioOnly;
+    // Audio-only live streams use the same demuxer disk cache as video so the
+    // live rewind timeline is scrubbable when the setting is enabled.
+    final diskRewind = config.liveRewindEnabled && _diskRewindUsable && !media.onDemand;
     _roomGainDb = media.volumeGainDb?.clamp(-12, 12);
     _diagnosticOpens++;
     _subtitleBridge.onMediaChanged();

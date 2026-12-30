@@ -45,4 +45,27 @@ void main() {
     expect(engine.calls.where((call) => call.startsWith('seek')), isEmpty);
     expect(await session.liveRewindWindow(), isNull, reason: 'the new source has not reported position');
   });
+
+  test('audio-only live playback keeps a seekable rewind window', () async {
+    final engine = FakeEngine()
+      ..liveRanges = () async => const [LiveRewindRange(Duration(seconds: 6), Duration(seconds: 20))];
+    final session = PlaybackSession(engine: () async => engine, opener: MediaOpener());
+    addTearDown(session.dispose);
+    await session.open(
+      PlaybackRequest(
+        site: SiteIds.bilibili,
+        plan: PlaybackPlan(sources: [LineSource(LivePlayLine('https://example.test/audio.flv'))]),
+        audioOnly: true,
+      ),
+    );
+    engine.emit(const EnginePosition(Duration(seconds: 15)));
+    expect((await session.liveRewindWindow())?.position, const Duration(seconds: 15));
+    expect(await session.seekLiveCache(const Duration(seconds: 8)), isTrue);
+    // Toggling audio-only mode via the player button also keeps the timeline.
+    await session.setAudioOnly(enabled: false);
+    expect(await session.seekLiveCache(const Duration(seconds: 10)), isTrue);
+    await session.setAudioOnly(enabled: true);
+    expect((await session.liveRewindWindow())?.position, const Duration(seconds: 10));
+    expect(engine.calls.where((call) => call.startsWith('seek')), ['seek 8', 'seek 10']);
+  });
 }
