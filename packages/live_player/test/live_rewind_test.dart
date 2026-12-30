@@ -54,7 +54,7 @@ void main() {
     await session.open(
       PlaybackRequest(
         site: SiteIds.bilibili,
-        plan: const PlaybackPlan(sources: [LineSource(LivePlayLine('https://example.test/audio.flv'))]),
+        plan: PlaybackPlan(sources: const [LineSource(LivePlayLine('https://example.test/audio.flv'))]),
         audioOnly: true,
       ),
     );
