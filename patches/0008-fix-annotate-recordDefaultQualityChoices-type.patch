@@ -1,0 +1,25 @@
+From 86ee829d039ae5b5c5442e225d49aa8c47bf2524 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:31:39 +0800
+Subject: [PATCH 08/11] fix: annotate recordDefaultQualityChoices type
+
+---
+ packages/live_record/lib/src/settings.dart | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/live_record/lib/src/settings.dart b/packages/live_record/lib/src/settings.dart
+index c02824f3..3a62041f 100644
+--- a/packages/live_record/lib/src/settings.dart
++++ b/packages/live_record/lib/src/settings.dart
+@@ -9,7 +9,7 @@ const recordQualityPreferences = ['原画', '蓝光8M', '蓝光4M', '超清', '
+ /// Choices of the "默认录制清晰度" setting: the five preferences plus the
+ /// selectable audio-only rendition (Douyin's `ao`). Kept separate from
+ /// [recordQualityPreferences] so the five-level ordering ladder is unchanged.
+-const recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
++const List<String> recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
+ 
+ /// Recording settings with 3.x's defaults and bounds (3.x `RecorderConfig`
+ /// and `RecordSettingsController`). Values out of range are normalized on
+-- 
+2.43.0
+

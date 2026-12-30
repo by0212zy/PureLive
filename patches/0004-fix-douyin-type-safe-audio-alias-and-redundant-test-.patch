@@ -1,0 +1,40 @@
+From 0beda100526a414415cfefe4144165fc08aadea0 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:26:49 +0800
+Subject: [PATCH 04/11] fix(douyin): type-safe audio alias and redundant test
+ argument
+
+---
+ packages/live_core/lib/src/sites/douyin/douyin_api.dart | 2 +-
+ packages/live_core/test/sites/douyin_api_test.dart      | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/packages/live_core/lib/src/sites/douyin/douyin_api.dart b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+index 491ebf39..758e145d 100644
+--- a/packages/live_core/lib/src/sites/douyin/douyin_api.dart
++++ b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+@@ -930,7 +930,7 @@ abstract final class DouyinApi {
+       final audioOnly = _mergeAudioOnly(audioOnlyVariants);
+       kept.add(audioOnly);
+       for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
+-        aliases.putIfAbsent(key, () => audioOnly.quality.id);
++        aliases.putIfAbsent(key, () => audioOnlyQualityId);
+       }
+     }
+     return (list: kept, aliases: aliases);
+diff --git a/packages/live_core/test/sites/douyin_api_test.dart b/packages/live_core/test/sites/douyin_api_test.dart
+index 2ca52bc7..d08d4a24 100644
+--- a/packages/live_core/test/sites/douyin_api_test.dart
++++ b/packages/live_core/test/sites/douyin_api_test.dart
+@@ -797,7 +797,7 @@ void main() {
+         url,
+         quality: qualities.last,
+         webRid: '123456',
+-        issuedAt: DateTime.utc(2026, 1, 1),
++        issuedAt: DateTime.utc(2026),
+       );
+       expect(resolution.lines.map((line) => line.url), contains('https://cdn.test/future.flv?only_audio=true'));
+       expect(DouyinApi.qualities(null), isEmpty);
+-- 
+2.43.0
+

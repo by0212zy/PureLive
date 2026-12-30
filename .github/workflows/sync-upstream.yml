@@ -1,0 +1,211 @@
+name: Sync Upstream
+
+# 一键同步上游 wzgrx/PureLive 并保留抖音纯音频补丁。
+#
+# 工作流程（与 LxBox-cns 的补丁仓库模式一致）：
+#   1. 检查上游 master 最新 commit，与 upstream-version.txt 对比
+#   2. 若有新版：克隆上游最新源码，git am --3way 应用 patches/*.patch
+#   3. 编译/静态/测试验证（Flutter + Dart + 仓库门禁）
+#   4. 验证通过 → 同步到本仓库 master、更新 upstream-version.txt、
+#      触发 Build Douyin Audio APK 重新打包并发布 Release
+#   5. 验证失败（补丁冲突）→ 不提交，开 Issue 通知手动处理
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: '要同步的上游分支或 tag（默认 master）'
+        required: false
+        default: 'master'
+      force:
+        description: '即使上游版本未变化，也强制重放补丁并重新打包'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync:
+    name: Check & Sync Upstream
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect latest upstream commit
+        id: latest
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref || 'master' }}
+        run: |
+          set -euo pipefail
+          SHA=$(git ls-remote https://github.com/wzgrx/PureLive.git "refs/heads/${UPSTREAM_REF}" \
+            | awk 'NR == 1 {print $1}')
+          if [ -z "$SHA" ]; then
+            # 也支持 tag
+            SHA=$(git ls-remote --tags https://github.com/wzgrx/PureLive.git "refs/tags/${UPSTREAM_REF}^{}" \
+              | awk 'NR == 1 {print $1}')
+          fi
+          if [ -z "$SHA" ]; then
+            echo "::error::无法解析上游 ref: ${UPSTREAM_REF}"
+            exit 1
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "上游 ${UPSTREAM_REF}: ${SHA:0:8}"
+
+      - name: Compare versions
+        id: compare
+        env:
+          LATEST_SHA: ${{ steps.latest.outputs.sha }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          CURRENT=$(cat upstream-version.txt | tr -d '[:space:]')
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          if [ "$FORCE" = "true" ]; then
+            echo "强制同步模式"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          elif [ "$CURRENT" = "$LATEST_SHA" ]; then
+            echo "✅ 已同步到上游 ${LATEST_SHA:0:8}，无需更新（可勾选 force 强制重跑）"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "发现上游更新: ${CURRENT:0:8} → ${LATEST_SHA:0:8}"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Load toolchain versions
+        if: steps.compare.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          grep -E '^(FLUTTER_VERSION|DART_VERSION|JDK_FEATURE_VERSION)=' toolchain.env >> "$GITHUB_ENV"
+
+      - name: Setup JDK ${{ env.JDK_FEATURE_VERSION }}
+        if: steps.compare.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JDK_FEATURE_VERSION }}
+
+      - name: Setup Flutter ${{ env.FLUTTER_VERSION }}
+        if: steps.compare.outputs.skip != 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Clone latest upstream & apply Douyin audio patches
+        id: patch
+        if: steps.compare.outputs.skip != 'true'
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref || 'master' }}
+          PATCH_DIR: ${{ github.workspace }}/patches
+        run: |
+          set -euo pipefail
+          echo ">>> 克隆上游 ${UPSTREAM_REF}"
+          git clone --depth 1 --branch "${UPSTREAM_REF}" \
+            https://github.com/wzgrx/PureLive.git upstream-src
+          git -C upstream-src config user.name "github-actions[bot]"
+          git -C upstream-src config user.email "github-actions[bot]@users.noreply.github.com"
+          echo ">>> 应用 $(ls "$PATCH_DIR"/*.patch | wc -l) 个补丁"
+          git -C upstream-src am --3way "$PATCH_DIR"/*.patch
+          echo ">>> 补丁应用成功"
+
+      - name: Verify patched source
+        id: verify
+        if: steps.compare.outputs.skip != 'true'
+        working-directory: upstream-src
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          python3 tools/ci/check_repo_hygiene.py
+          python3 tools/gate/check_deps.py
+          python3 tools/gate/check_fixtures.py
+          python3 tools/gate/check_ui_structure.py
+          dart format --page-width 120 --output=none --set-exit-if-changed \
+            $(git diff --name-only HEAD~11 HEAD -- '*.dart')
+          for pkg in packages/live_core packages/live_record packages/live_store; do
+            echo "==> dart analyze $pkg"
+            (cd "$pkg" && dart analyze --fatal-infos)
+            echo "==> dart test $pkg"
+            (cd "$pkg" && dart test)
+          done
+          echo ">>> 验证通过"
+        continue-on-error: true
+
+      - name: Handle conflict (verification failed)
+        if: steps.compare.outputs.skip != 'true' && steps.verify.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST_SHA: ${{ steps.latest.outputs.sha }}
+          CURRENT_SHA: ${{ steps.compare.outputs.current }}
+        run: |
+          echo "::error::补丁与上游 ${LATEST_SHA:0:8} 不兼容，已停止同步"
+          gh issue create \
+            --title "补丁冲突：上游 ${CURRENT_SHA:0:8} → ${LATEST_SHA:0:8} 同步失败" \
+            --body "## 同步失败
+
+          上游发布了新提交 **${LATEST_SHA}**，但应用 \`patches/\` 中的抖音纯音频补丁后验证失败。
+          本仓库 master 保持原样，未做任何提交。
+
+          ### 处理步骤
+
+          1. 本地检查冲突：\`git clone https://github.com/wzgrx/PureLive.git upstream-src\`
+          2. \`cd upstream-src && git am --3way <本仓库>/patches/*.patch\`
+          3. 解决冲突并重新生成补丁：\`git format-patch <上游基线>..HEAD -o patches/\`
+          4. 更新 \`upstream-version.txt\` 为上游最新 commit SHA
+          5. 推送后重新运行 Sync Upstream 工作流（可勾选 force）" \
+            --label "sync-conflict"
+          exit 1
+
+      - name: Sync verified source into this repo
+        if: steps.compare.outputs.skip != 'true' && steps.verify.outcome == 'success'
+        env:
+          LATEST_SHA: ${{ steps.latest.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # 直接推送「上游历史 + 补丁」到 fork master，保留与上游的共同祖先，
+          # 避免 rsync 全量拷贝源码（大量中文表情文件名易触发 rsync code 24）。
+          echo "$LATEST_SHA" > upstream-src/upstream-version.txt
+          cp -r patches upstream-src/patches
+          mkdir -p upstream-src/.github/workflows
+          cp .github/workflows/sync-upstream.yml \
+            upstream-src/.github/workflows/sync-upstream.yml
+          git -C upstream-src config user.name "github-actions[bot]"
+          git -C upstream-src config user.email "github-actions[bot]@users.noreply.github.com"
+          git -C upstream-src add patches upstream-version.txt .github/workflows/sync-upstream.yml
+          if ! git -C upstream-src diff --cached --quiet; then
+            git -C upstream-src commit -m "chore: keep Douyin audio patches and sync metadata"
+          fi
+          git -C upstream-src remote add fork \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C upstream-src fetch --no-tags fork master
+          git -C upstream-src push --force-with-lease fork HEAD:master
+          echo ">>> 触发 APK 构建"
+          gh workflow run build-douyin-audio-apk.yml --repo "$GITHUB_REPOSITORY"
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ "${{ steps.compare.outputs.skip }}" = "true" ]; then
+            echo "### ✅ 已是最新上游，无需同步" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "${{ steps.verify.outcome }}" = "success" ]; then
+            echo "### ✅ 同步成功" >> "$GITHUB_STEP_SUMMARY"
+            echo "上游 ${{ steps.compare.outputs.current }} → ${{ steps.latest.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+            echo "已应用抖音纯音频补丁、提交并触发 APK 构建" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ⚠️ 同步失败（补丁冲突）" >> "$GITHUB_STEP_SUMMARY"
+            echo "已创建 Issue 通知，本仓库未做改动" >> "$GITHUB_STEP_SUMMARY"
+          fi

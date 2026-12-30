@@ -1,0 +1,410 @@
+From 595f1cfea2b87ea82c393680f734f868c8217011 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:21:46 +0800
+Subject: [PATCH 07/11] feat(douyin): audio-only for recording, default quality
+ and audio-only toggle link
+
+---
+ .../live_play/logic/room_controller.dart      |  8 ++-
+ .../logic/room_controller_playback.dart       | 67 +++++++++++++++----
+ .../record_settings/record_settings_page.dart |  2 +-
+ .../record_settings_texts.dart                |  2 +
+ .../lib/shared/record/record_state.dart       |  7 +-
+ .../live_play/live_play_more_test.dart        | 32 +++++++++
+ .../live_play/live_play_popups_test.dart      | 14 ++++
+ .../record_settings_page_test.dart            |  6 +-
+ packages/live_core/lib/src/quality_label.dart |  3 +
+ packages/live_record/lib/src/settings.dart    | 11 ++-
+ .../lib/src/settings/settings_recorder.dart   |  7 +-
+ 11 files changed, 136 insertions(+), 23 deletions(-)
+
+diff --git a/apps/pure_live/lib/features/live_play/logic/room_controller.dart b/apps/pure_live/lib/features/live_play/logic/room_controller.dart
+index 96ea978b..e4d77f53 100644
+--- a/apps/pure_live/lib/features/live_play/logic/room_controller.dart
++++ b/apps/pure_live/lib/features/live_play/logic/room_controller.dart
+@@ -358,6 +358,11 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
+   final Set<LiveSuperChatMessage> _readSuperChats = HashSet.identity();
+   bool _audioOnly = false;
+   bool _audioOnlyByQuality = false;
++
++  /// Selection id of the video quality playing before the audio-only button
++  /// switched the playback link to the room's pure-audio rendition, so
++  /// turning audio-only off restores that exact quality.
++  Object? _qualityIdBeforeAudioOnly;
+   Timer? _sleepTimer;
+   DateTime? _sleepDeadline;
+   bool _sleepTimerFinished = false;
+@@ -639,7 +644,8 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
+   /// Keeps the current volume as this room's.
+   Future<void> saveVolume() => _saveVolume();
+ 
+-  /// Turns video off or on (3.x's headphone button); the stream stays.
++  /// Turns video off or on (3.x's headphone button). When the room offers a
++  /// pure-audio rendition, the playback link switches to it and back.
+   Future<void> setAudioOnly({required bool enabled}) => _setAudioOnly(enabled: enabled);
+ 
+   /// Shows or hides gifts in the chat list of every room (the setting).
+diff --git a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+index 4deb34bb..1b7ddcb3 100644
+--- a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
++++ b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+@@ -173,6 +173,7 @@ extension _RoomPlaybackOps on LiveRoomController {
+     int epoch, {
+     required bool userChoice,
+     bool preservePause = false,
++    bool temporary = false,
+     RoomPlaybackPreferenceToken? preferenceToken,
+   }) async {
+     final requested = _qualities[index];
+@@ -192,7 +193,7 @@ extension _RoomPlaybackOps on LiveRoomController {
+       return false;
+     }
+     if (!_current(epoch)) return false;
+-    if (!userChoice) _startup?.markUrls();
++    if (!userChoice && !temporary) _startup?.markUrls();
+     if (!resolution.hasSources) {
+       final error = StreamUnavailable(site.id, 'no urls');
+       _logSiteFailure('urls', error);
+@@ -237,7 +238,8 @@ extension _RoomPlaybackOps on LiveRoomController {
+     // An audio-only rendition (Douyin's `ao`) plays in audio-only mode;
+     // switching back to a video rendition restores the picture unless the
+     // user had turned video off by hand.
+-    final audioOnlyQuality = quality.quality == LiveQualityLabel.audioOnlyLabel;
++    final audioOnlyQuality = LiveQualityLabel.isAudioOnlyLabel(quality.quality);
++    if (!audioOnlyQuality) _qualityIdBeforeAudioOnly = null;
+     if (audioOnlyQuality || _audioOnlyByQuality) {
+       _audioOnlyByQuality = audioOnlyQuality;
+       if (_audioOnly != audioOnlyQuality) {
+@@ -245,13 +247,13 @@ extension _RoomPlaybackOps on LiveRoomController {
+         _notify();
+       }
+     }
+-    final startup = userChoice ? null : _takeStartup(epoch);
++    final startup = userChoice && !temporary ? null : _takeStartup(epoch);
+     // Visitor chat may need its own browser/handshake. Start it alongside
+     // the first decoder open, rather than adding that cost after playback.
+-    if (!userChoice) unawaited(_syncDanmaku(force: true));
++    if (!userChoice && !temporary) unawaited(_syncDanmaku(force: true));
+     if (!_current(epoch)) return false;
+     final plan = _plan(resolution);
+-    if (userChoice) {
++    if (userChoice && !temporary) {
+       final room = _room;
+       final token = preferenceToken ?? store.playbackPreferences.capture(room, quality: true);
+       _preferenceCapture.arm(
+@@ -434,6 +436,40 @@ extension _RoomPlaybackOps on LiveRoomController {
+ 
+   Future<void> _setAudioOnly({required bool enabled}) async {
+     if (_audioOnly == enabled) return;
++    final audioIndex = enabled ? _audioOnlyQualityIndex() : -1;
++    if (audioIndex >= 0) {
++      // The room has a true pure-audio rendition: switch the playback link
++      // instead of merely turning off the video track, and restore the
++      // previous video quality when the user cancels audio-only mode.
++      if (enabled && _qualityIndex != audioIndex && _stage == RoomStage.playing && !_switching && !_switchingLine) {
++        _qualityIdBeforeAudioOnly = _qualities[_qualityIndex].selectionId;
++        if (await _selectQualityAt(audioIndex, temporary: true)) return;
++        _qualityIdBeforeAudioOnly = null;
++        _audioOnlyByQuality = false;
++        _notify();
++      } else if (!enabled) {
++        final restoreId = _qualityIdBeforeAudioOnly;
++        _qualityIdBeforeAudioOnly = null;
++        var restore = restoreId == null
++            ? -1
++            : _qualities.indexWhere(
++                (quality) => quality.selectionId == restoreId && !LiveQualityLabel.isAudioOnlyLabel(quality.quality),
++              );
++        if (restore < 0) {
++          restore = _qualities.indexWhere((quality) => !LiveQualityLabel.isAudioOnlyLabel(quality.quality));
++        }
++        if (restore >= 0 &&
++            restore != _qualityIndex &&
++            _stage == RoomStage.playing &&
++            !_switching &&
++            !_switchingLine &&
++            await _selectQualityAt(restore, temporary: true)) {
++          return;
++        }
++      }
++    }
++    // No pure-audio rendition (or the link switch failed): keep the stream
++    // and just toggle the video track (3.x's headphone button).
+     _audioOnly = enabled;
+     if (!enabled && _sleepSession) {
+       // Back to video ends the automatic sleep session (3.x).
+@@ -444,6 +480,9 @@ extension _RoomPlaybackOps on LiveRoomController {
+     await session.setAudioOnly(enabled: enabled);
+   }
+ 
++  int _audioOnlyQualityIndex() =>
++      _qualities.indexWhere((quality) => LiveQualityLabel.isAudioOnlyLabel(quality.quality));
++
+   void _setSleepTimer({required bool enabled, required int minutes}) {
+     _sleepTimerFinished = false;
+     _sleepMinutes = minutes.clamp(1, 525600);
+@@ -543,26 +582,28 @@ extension _RoomPlaybackOps on LiveRoomController {
+     await _startStream(_epoch);
+   }
+ 
+-  Future<void> _selectQuality(int index) async {
++  Future<void> _selectQuality(int index) => _selectQualityAt(index, temporary: false);
++
++  Future<bool> _selectQualityAt(int index, {required bool temporary}) async {
+     if (_archive case final archive?) {
+       if (index >= 0 && index < _qualities.length && !archive.busy) {
+         await archive.selectQuality('${_qualities[index].id}');
+       }
+-      return;
++      return false;
+     }
+-    if (_switching || _switchingLine || index < 0 || index >= _qualities.length) return;
+-    if (_stage != RoomStage.playing) return;
++    if (_switching || _switchingLine || index < 0 || index >= _qualities.length) return false;
++    if (_stage != RoomStage.playing) return false;
+     if (index == _qualityIndex) {
+-      if (session.state.status == PlaybackStatus.playing) {
++      if (!temporary && session.state.status == PlaybackStatus.playing) {
+         await _writePlaybackPreference(() => store.playbackPreferences.rememberQuality(_room, _qualities[index]));
+       }
+-      return;
++      return true;
+     }
+     _switching = true;
+     _notify();
+     try {
+-      final token = store.playbackPreferences.capture(_room, quality: true);
+-      await _openQuality(index, _epoch, userChoice: true, preferenceToken: token);
++      final token = temporary ? null : store.playbackPreferences.capture(_room, quality: true);
++      return await _openQuality(index, _epoch, userChoice: true, temporary: temporary, preferenceToken: token);
+     } finally {
+       _switching = false;
+       _notify();
+diff --git a/apps/pure_live/lib/features/record_settings/record_settings_page.dart b/apps/pure_live/lib/features/record_settings/record_settings_page.dart
+index 4e8805f1..97bdd91b 100644
+--- a/apps/pure_live/lib/features/record_settings/record_settings_page.dart
++++ b/apps/pure_live/lib/features/record_settings/record_settings_page.dart
+@@ -314,7 +314,7 @@ class _RecordSettingsPageState extends ConsumerState<RecordSettingsPage> {
+                   title: i18n('default_record_quality'),
+                   selected: settings.defaultQuality,
+                   options: [
+-                    for (final value in recordQualityPreferences)
++                    for (final value in recordDefaultQualityChoices)
+                       RecordOption(value: value, label: recordQualityLabel(value)),
+                   ],
+                   onSelected: (value) => _set(Settings.recordDefaultQuality, value),
+diff --git a/apps/pure_live/lib/features/record_settings/record_settings_texts.dart b/apps/pure_live/lib/features/record_settings/record_settings_texts.dart
+index 36864ef8..caa5bcbe 100644
+--- a/apps/pure_live/lib/features/record_settings/record_settings_texts.dart
++++ b/apps/pure_live/lib/features/record_settings/record_settings_texts.dart
+@@ -1,3 +1,4 @@
++import 'package:live_core/live_core.dart';
+ import 'package:pure_live/i18n/i18n.dart';
+ 
+ // The words of the recording settings (docs/A-界面设计/A10-录制界面/A10.2-录制设置 c5, c6): units
+@@ -41,6 +42,7 @@ String recordQualityLabel(String value) => i18nOr(switch (value) {
+   '蓝光4M' => 'prefer_resolution_option_blu_ray_4m',
+   '超清' => 'prefer_resolution_option_super_hd',
+   '流畅' => 'prefer_resolution_option_smooth',
++  LiveQualityLabel.audioOnlyLabel => 'tv_music_audio_only',
+   _ => value,
+ }, value);
+ 
+diff --git a/apps/pure_live/lib/shared/record/record_state.dart b/apps/pure_live/lib/shared/record/record_state.dart
+index fba5a279..85c87e2c 100644
+--- a/apps/pure_live/lib/shared/record/record_state.dart
++++ b/apps/pure_live/lib/shared/record/record_state.dart
+@@ -78,13 +78,18 @@ RecordTask? recordTaskOf(Iterable<RecordTask> tasks, LiveRoom room) =>
+     tasks.where((task) => task.platform == room.platform && task.roomId == room.roomId).firstOrNull;
+ 
+ /// The qualities offered for "这次录制": the room's own (as the platform
+-/// names them, once each), else the settings' five preferences.
++/// names them, once each), including the audio-only rendition when the room
++/// has one, else the settings' five preferences.
+ List<String> recordQualityChoices(List<LivePlayQuality> roomQualities) {
+   final names = <String>[];
+   for (final quality in RecordStreamResolver.orderQualities(roomQualities, recordQualityPreferences.first)) {
+     final name = quality.quality.trim();
+     if (name.isNotEmpty && !names.contains(name)) names.add(name);
+   }
++  if (roomQualities.any((quality) => LiveQualityLabel.isAudioOnlyLabel(quality.quality)) &&
++      !names.contains(LiveQualityLabel.audioOnlyLabel)) {
++    names.add(LiveQualityLabel.audioOnlyLabel);
++  }
+   return names.isEmpty ? recordQualityPreferences : names;
+ }
+ 
+diff --git a/apps/pure_live/test/features/live_play/live_play_more_test.dart b/apps/pure_live/test/features/live_play/live_play_more_test.dart
+index 30a29b9d..219de70f 100644
+--- a/apps/pure_live/test/features/live_play/live_play_more_test.dart
++++ b/apps/pure_live/test/features/live_play/live_play_more_test.dart
+@@ -238,6 +238,38 @@ void main() {
+     sleeping.dispose();
+   });
+ 
++  test(
++    'the audio-only button switches the link to the pure-audio rendition and restores the previous quality',
++    () async {
++      final site = FakeSite(liveRoom())
++        ..qualities = [
++          const LivePlayQuality(quality: '原画', id: 10000),
++          const LivePlayQuality(quality: '超清', id: 250),
++          LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
++        ];
++      final controller = controllerFor(site);
++      await controller.start();
++      await settle();
++      expect(controller.qualityIndex, 0);
++      expect(engine.opens.last.uri.path, '/10000.flv');
++
++      await controller.setAudioOnly(enabled: true);
++      expect(controller.audioOnly, isTrue);
++      expect(session.state.audioOnly, isTrue);
++      expect(controller.qualities[controller.qualityIndex].quality, LiveQualityLabel.audioOnlyLabel);
++      expect(engine.opens.last.uri.path, '/ao.flv');
++      // A temporary audio-only toggle does not overwrite the room's remembered quality.
++      expect(store.playbackPreferences.of(controller.room).qualityIndex(controller.qualities), isNull);
++
++      await controller.setAudioOnly(enabled: false);
++      expect(controller.audioOnly, isFalse);
++      expect(session.state.audioOnly, isFalse);
++      expect(controller.qualities[controller.qualityIndex].quality, '原画');
++      expect(engine.opens.last.uri.path, '/10000.flv');
++      controller.dispose();
++    },
++  );
++
+   test("the room volume is kept under 3.x's key", () async {
+     final controller = controllerFor(FakeSite(liveRoom()));
+     await controller.start();
+diff --git a/apps/pure_live/test/features/live_play/live_play_popups_test.dart b/apps/pure_live/test/features/live_play/live_play_popups_test.dart
+index e85ab9ee..f4fb7b60 100644
+--- a/apps/pure_live/test/features/live_play/live_play_popups_test.dart
++++ b/apps/pure_live/test/features/live_play/live_play_popups_test.dart
+@@ -1033,6 +1033,20 @@ void main() {
+         recordQualityChoices(const [LivePlayQuality(quality: '原画', id: 1), LivePlayQuality(quality: '流畅', id: 2)]),
+         ['原画', '流畅'],
+       );
++      const withAudioOnly = [
++        LivePlayQuality(quality: '原画', id: 1),
++        LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
++      ];
++      expect(recordQualityChoices(withAudioOnly), ['原画', LiveQualityLabel.audioOnlyLabel]);
++      expect(recordDefaultQuality(withAudioOnly, LiveQualityLabel.audioOnlyLabel), LiveQualityLabel.audioOnlyLabel);
++      expect(
++        recordDefaultQuality(const [LivePlayQuality(quality: '原画', id: 1)], LiveQualityLabel.audioOnlyLabel),
++        '原画',
++      );
++      expect(
++        RecordSettings(defaultQuality: LiveQualityLabel.audioOnlyLabel).defaultQuality,
++        LiveQualityLabel.audioOnlyLabel,
++      );
+       expect(recordDefaultQuality(const [], '超清'), '超清');
+       const inke = [
+         LivePlayQuality(quality: 'FLV', id: 'flv', codec: 'avc'),
+diff --git a/apps/pure_live/test/features/record_settings/record_settings_page_test.dart b/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
+index f2f4fb2d..bd84f473 100644
+--- a/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
++++ b/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
+@@ -2,6 +2,7 @@ import 'dart:io';
+ 
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:flutter_test/flutter_test.dart';
++import 'package:live_core/live_core.dart';
+ import 'package:live_record/live_record.dart';
+ import 'package:live_store/live_store.dart';
+ import 'package:live_ui/live_ui.dart';
+@@ -394,11 +395,14 @@ void main() {
+     expect(find.text(withoutOrphan('保守模式 (适合极端弱网环境)')), findsOneWidget);
+ 
+     await _tap(tester, find.text('默认录制清晰度'));
+-    for (final quality in recordQualityPreferences) {
++    for (final quality in recordDefaultQualityChoices) {
+       expect(find.byKey(ValueKey('record-option-$quality')), findsOneWidget);
+     }
+     await _tap(tester, find.byKey(const ValueKey('record-option-超清')));
+     expect(harness.settings.defaultQuality, '超清');
++    await _tap(tester, find.text('默认录制清晰度'));
++    await _tap(tester, find.byKey(ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
++    expect(harness.settings.defaultQuality, LiveQualityLabel.audioOnlyLabel);
+   });
+ 
+   testWidgets('the size cap: greyed until the limit is on; its dialog explains and checks the number', (tester) async {
+diff --git a/packages/live_core/lib/src/quality_label.dart b/packages/live_core/lib/src/quality_label.dart
+index aed7b900..6ff50e4d 100644
+--- a/packages/live_core/lib/src/quality_label.dart
++++ b/packages/live_core/lib/src/quality_label.dart
+@@ -5,6 +5,9 @@ abstract final class LiveQualityLabel {
+   /// Kept here so platforms, settings and player controls share one name.
+   static const String audioOnlyLabel = '纯音频';
+ 
++  /// Whether a quality label names a selectable audio-only rendition.
++  static bool isAudioOnlyLabel(String label) => label.trim() == audioOnlyLabel;
++
+   /// The label for a quality: a label already in Chinese is kept; known
+   /// codes of [platform] are translated; otherwise the resolution, the raw
+   /// label, the bitrate or the id is used, in that order.
+diff --git a/packages/live_record/lib/src/settings.dart b/packages/live_record/lib/src/settings.dart
+index 6a897e62..c02824f3 100644
+--- a/packages/live_record/lib/src/settings.dart
++++ b/packages/live_record/lib/src/settings.dart
+@@ -6,6 +6,11 @@ import 'package:meta/meta.dart';
+ /// `PlayerConsts.resolutions`).
+ const recordQualityPreferences = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅'];
+ 
++/// Choices of the "默认录制清晰度" setting: the five preferences plus the
++/// selectable audio-only rendition (Douyin's `ao`). Kept separate from
++/// [recordQualityPreferences] so the five-level ordering ladder is unchanged.
++const recordDefaultQualityChoices = [...recordQualityPreferences, LiveQualityLabel.audioOnlyLabel];
++
+ /// Recording settings with 3.x's defaults and bounds (3.x `RecorderConfig`
+ /// and `RecordSettingsController`). Values out of range are normalized on
+ /// construction, like 3.x's `normalizeStoredValues`. Storage is M9's; the
+@@ -38,9 +43,9 @@ final class RecordSettings {
+   }) : segmentTime = segmentTime.clamp(60, 3600),
+        maxTaskCount = maxTaskCount.clamp(1, 10),
+        maxCacheMB = maxCacheMB < 1 ? 1 : maxCacheMB,
+-       defaultQuality = recordQualityPreferences.contains(defaultQuality)
++       defaultQuality = recordDefaultQualityChoices.contains(defaultQuality)
+            ? defaultQuality
+-           : recordQualityPreferences.first,
++           : recordDefaultQualityChoices.first,
+        maxRetryCount = maxRetryCount.clamp(1, 20),
+        retryDelay = retryDelay.clamp(5, 120),
+        liveCheckInterval = liveCheckInterval.clamp(10, 300),
+@@ -72,7 +77,7 @@ final class RecordSettings {
+   /// Parent directory chosen by the user ('' for the default).
+   final String savePath;
+ 
+-  /// One of [recordQualityPreferences].
++  /// One of [recordDefaultQualityChoices].
+   final String defaultQuality;
+ 
+   /// Retries before falling back to waiting for the room (1–20).
+diff --git a/packages/live_store/lib/src/settings/settings_recorder.dart b/packages/live_store/lib/src/settings/settings_recorder.dart
+index f0908346..11314b06 100644
+--- a/packages/live_store/lib/src/settings/settings_recorder.dart
++++ b/packages/live_store/lib/src/settings/settings_recorder.dart
+@@ -39,15 +39,16 @@ abstract final class _RecorderSettings {
+   );
+ 
+   /// The recording quality preference, best first (3.x
+-  /// `PlayerConsts.resolutions`; the stored values are 3.x's).
+-  static const recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅'];
++  /// `PlayerConsts.resolutions`; the stored values are 3.x's), plus the
++  /// selectable audio-only rendition (Douyin's `ao`).
++  static const recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel];
+ 
+   /// Default recording quality, one of [recordQualityChoices].
+   static const recordDefaultQuality = StringSetting(
+     'default_quality',
+     section: 'recorder',
+     defaultValue: '原画',
+-    allowed: {'原画', '蓝光8M', '蓝光4M', '超清', '流畅'},
++    allowed: {'原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel},
+   );
+ 
+   /// Retries before waiting for the room again.
+-- 
+2.43.0
+

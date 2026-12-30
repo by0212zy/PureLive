@@ -1,0 +1,25 @@
+From 41aae872bd65ff7921f395f4a4dee66704b432a6 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:42:25 +0800
+Subject: [PATCH 09/11] fix: annotate recordQualityChoices type
+
+---
+ packages/live_store/lib/src/settings/settings_recorder.dart | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/packages/live_store/lib/src/settings/settings_recorder.dart b/packages/live_store/lib/src/settings/settings_recorder.dart
+index 11314b06..9eff6582 100644
+--- a/packages/live_store/lib/src/settings/settings_recorder.dart
++++ b/packages/live_store/lib/src/settings/settings_recorder.dart
+@@ -41,7 +41,7 @@ abstract final class _RecorderSettings {
+   /// The recording quality preference, best first (3.x
+   /// `PlayerConsts.resolutions`; the stored values are 3.x's), plus the
+   /// selectable audio-only rendition (Douyin's `ao`).
+-  static const recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel];
++  static const List<String> recordQualityChoices = ['原画', '蓝光8M', '蓝光4M', '超清', '流畅', LiveQualityLabel.audioOnlyLabel];
+ 
+   /// Default recording quality, one of [recordQualityChoices].
+   static const recordDefaultQuality = StringSetting(
+-- 
+2.43.0
+

@@ -1,0 +1,480 @@
+From 3601d0ca2187b0a3067d60ebfb851cbb68dd2b79 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:11:54 +0800
+Subject: [PATCH 01/11] feat(douyin): expose audio-only quality, link and auto
+ audio-only mode
+
+---
+ .../live_play/buttons/stream_menu.dart        | 65 ++++++++++++++++
+ .../live_play/logic/room_controller.dart      |  1 +
+ .../logic/room_controller_playback.dart       | 14 ++++
+ .../features/settings/settings_catalog.dart   |  1 +
+ packages/live_core/lib/src/quality_label.dart |  4 +
+ .../lib/src/sites/douyin/douyin_api.dart      | 74 +++++++++++++++++--
+ .../lib/src/sites/douyin/douyin_site.dart     | 12 +--
+ .../live_core/test/sites/douyin_api_test.dart | 57 ++++++++------
+ .../lib/src/settings/settings_player.dart     | 14 +++-
+ 9 files changed, 205 insertions(+), 37 deletions(-)
+
+diff --git a/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart b/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
+index 5cc21eae..0fdd9053 100644
+--- a/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
++++ b/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
+@@ -1,6 +1,7 @@
+ import 'dart:async';
+ 
+ import 'package:flutter/foundation.dart';
++import 'package:flutter/services.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ import 'package:live_core/live_core.dart';
+ import 'package:live_media/live_media.dart';
+@@ -13,6 +14,7 @@ import 'package:pure_live/features/live_play/layout/room_panel.dart';
+ import 'package:pure_live/features/live_play/logic/room_controller.dart';
+ import 'package:pure_live/features/live_play/player/replay_control_focus.dart';
+ import 'package:pure_live/i18n/i18n.dart';
++import 'package:pure_live/routes/app_navigator.dart';
+ import 'package:pure_live/shared/rooms/platform_texts.dart';
+ import 'package:pure_live/shared/rooms/playback_lines.dart';
+ 
+@@ -606,6 +608,11 @@ class RoomQualityLinePanel extends StatelessWidget {
+         final qualityIndex = controller.qualityIndex.clamp(0, qualities.length - 1);
+         final switching = controller.switching || controller.switchingLine;
+         final roomKey = controller.room.identityKey;
++        final audioUrls = <String>[
++          for (final quality in qualities)
++            if (quality.quality == LiveQualityLabel.audioOnlyLabel && quality.data is List)
++              for (final url in quality.data! as List) '$url',
++        ];
+         return PlaybackLineBuilder(
+           session: controller.session,
+           telemetry: controller.telemetry,
+@@ -650,6 +657,26 @@ class RoomQualityLinePanel extends StatelessWidget {
+                     },
+                   ),
+                 ),
++                if (audioUrls.isNotEmpty) ...[
++                  const SizedBox(height: AppSpacing.xs),
++                  PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
++                  PanelCard(
++                    children: [
++                      for (final url in audioUrls)
++                        _AudioLinkTile(
++                          url: url,
++                          onCopy: () async {
++                            try {
++                              await Clipboard.setData(ClipboardData(text: url));
++                              AppNavigator.toast(i18n('toolbox_copy_success'));
++                            } on Object {
++                              AppNavigator.toast(i18n('toolbox_copy_failed'));
++                            }
++                          },
++                        ),
++                    ],
++                  ),
++                ],
+                 if (playback.lineCount > 0) ...[
+                   PanelGroupTitle(i18n('select_play_line')),
+                   PanelCard(
+@@ -880,3 +907,41 @@ class _ResetActionTile extends StatelessWidget {
+     );
+   }
+ }
++
++/// One audio-only stream address, shown in the quality/line drawer so users
++/// can see and copy the platform's audio link directly.
++class _AudioLinkTile extends StatelessWidget {
++  const new({required this.url, required this.onCopy, super.key});
++
++  final String url;
++  final Future<void> Function() onCopy;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final tokens = LiveColorTokens.of(context);
++    return InkWell(
++      onTap: () => unawaited(onCopy()),
++      child: Padding(
++        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
++        child: Row(
++          children: [
++            Expanded(
++              child: Text(
++                url,
++                maxLines: 2,
++                overflow: TextOverflow.ellipsis,
++                style: theme.textTheme.bodySmall?.regular.copyWith(color: tokens.inkSecondary),
++              ),
++            ),
++            IconButton(
++              tooltip: i18n('copy_link'),
++              icon: Icon(AppIcons.copy, size: AppIconSizes.md, color: tokens.inkSecondary),
++              onPressed: () => unawaited(onCopy()),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
+diff --git a/apps/pure_live/lib/features/live_play/logic/room_controller.dart b/apps/pure_live/lib/features/live_play/logic/room_controller.dart
+index be6593ee..96ea978b 100644
+--- a/apps/pure_live/lib/features/live_play/logic/room_controller.dart
++++ b/apps/pure_live/lib/features/live_play/logic/room_controller.dart
+@@ -357,6 +357,7 @@ class LiveRoomController extends ChangeNotifier implements TranslationRoomBindin
+   List<LiveSuperChatMessage> _superChatHistory = const [];
+   final Set<LiveSuperChatMessage> _readSuperChats = HashSet.identity();
+   bool _audioOnly = false;
++  bool _audioOnlyByQuality = false;
+   Timer? _sleepTimer;
+   DateTime? _sleepDeadline;
+   bool _sleepTimerFinished = false;
+diff --git a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+index 510afd10..4deb34bb 100644
+--- a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
++++ b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+@@ -234,6 +234,17 @@ extension _RoomPlaybackOps on LiveRoomController {
+     _failure = null;
+     _notify();
+     final quality = _qualities[playing];
++    // An audio-only rendition (Douyin's `ao`) plays in audio-only mode;
++    // switching back to a video rendition restores the picture unless the
++    // user had turned video off by hand.
++    final audioOnlyQuality = quality.quality == LiveQualityLabel.audioOnlyLabel;
++    if (audioOnlyQuality || _audioOnlyByQuality) {
++      _audioOnlyByQuality = audioOnlyQuality;
++      if (_audioOnly != audioOnlyQuality) {
++        _audioOnly = audioOnlyQuality;
++        _notify();
++      }
++    }
+     final startup = userChoice ? null : _takeStartup(epoch);
+     // Visitor chat may need its own browser/handshake. Start it alongside
+     // the first decoder open, rather than adding that cost after playback.
+@@ -262,6 +273,9 @@ extension _RoomPlaybackOps on LiveRoomController {
+         onTiming: startup == null ? null : _logTiming,
+       ),
+     );
++    if (_audioOnly != session.state.audioOnly) {
++      await session.setAudioOnly(enabled: _audioOnly);
++    }
+     _preferenceCapture.observeCurrent();
+     return _current(epoch);
+   }
+diff --git a/apps/pure_live/lib/features/settings/settings_catalog.dart b/apps/pure_live/lib/features/settings/settings_catalog.dart
+index 48812099..2c3af77c 100644
+--- a/apps/pure_live/lib/features/settings/settings_catalog.dart
++++ b/apps/pure_live/lib/features/settings/settings_catalog.dart
+@@ -68,6 +68,7 @@ const Map<String, String> resolutionKeys = {
+   '蓝光4M': 'prefer_resolution_option_blu_ray_4m',
+   '超清': 'prefer_resolution_option_super_hd',
+   '流畅': 'prefer_resolution_option_smooth',
++  LiveQualityLabel.audioOnlyLabel: 'tv_music_audio_only',
+ };
+ 
+ /// The follow refresh intervals (3.x `refresh_settings.dart`, 12 steps).
+diff --git a/packages/live_core/lib/src/quality_label.dart b/packages/live_core/lib/src/quality_label.dart
+index 3c40cef5..aed7b900 100644
+--- a/packages/live_core/lib/src/quality_label.dart
++++ b/packages/live_core/lib/src/quality_label.dart
+@@ -1,6 +1,10 @@
+ /// Converts platform quality codes into stable Chinese labels without
+ /// changing the opaque identifier used to request that stream.
+ abstract final class LiveQualityLabel {
++  /// The label of a selectable audio-only rendition (e.g. Douyin's `ao`).
++  /// Kept here so platforms, settings and player controls share one name.
++  static const String audioOnlyLabel = '纯音频';
++
+   /// The label for a quality: a label already in Chinese is kept; known
+   /// codes of [platform] are translated; otherwise the resolution, the raw
+   /// label, the bitrate or the id is used, in that order.
+diff --git a/packages/live_core/lib/src/sites/douyin/douyin_api.dart b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+index dc9bfb15..491ebf39 100644
+--- a/packages/live_core/lib/src/sites/douyin/douyin_api.dart
++++ b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+@@ -95,6 +95,10 @@ abstract final class DouyinApi {
+   /// (at most a quarter of its lifetime).
+   static const Duration leaseLead = Duration(minutes: 10);
+ 
++  /// Stable id of the merged audio-only rendition (`ao` / `audio` / any URL
++  /// with `only_audio=1`), exposed as a selectable quality.
++  static const String audioOnlyQualityId = 'ao';
++
+   /// Room ids of more than 16 digits are per-broadcast room_ids (3.x's rule);
+   /// shorter ones are web_rids, the room's lasting identity.
+   static bool isRoomId(String id) => RegExp(r'^\d{17,}$').hasMatch(id.trim());
+@@ -453,8 +457,9 @@ abstract final class DouyinApi {
+   /// - [LiveRoom.startedAt] is `start_time`, else `create_time` (Unix
+   ///   seconds; only reflow has them, lists write a placeholder 0);
+   /// - [LiveRoom.restriction] is [LiveRestriction.unplayable] when
+-  ///   `stream_url` has no video quality for this client (the platform says
+-  ///   live but gives no stream), else [LiveRestriction.none]. Douyin's own
++  ///   `stream_url` has neither a video nor an audio-only quality for this
++  ///   client (the platform says live but gives no stream), else
++  ///   [LiveRestriction.none]. Douyin's own
+   ///   paid and secret-room fields (`paid_live_data.paid_type`,
+   ///   `basis.secret_room`) were 0 or absent in every recorded room, so they
+   ///   are not read.
+@@ -687,8 +692,11 @@ abstract final class DouyinApi {
+   ///   `hls_pull_url_map` maps are joined by sdk_key, case-insensitively,
+   ///   never by position (REG-DOUYIN-004); the id is the lower-case key and
+   ///   [LivePlayQuality.data] its URLs;
+-  /// - audio-only keys (`ao`, or every URL `only_audio=1`) are left out
+-  ///   (REG-DOUYIN-001);
++  /// - audio-only keys (`ao`, `audio`, or every URL `only_audio=1`) are merged
++  ///   into one selectable [LiveQualityLabel.audioOnlyLabel] quality at the
++  ///   end of the list, excluded from automatic tier selection via
++  ///   `manualOnly` (so it is only chosen when the user asks for it);
++  /// - when the room offers only audio, that quality is still playable;
+   /// - known keys rank by tier, others by level, then bitrate
+   ///   (REG-DOUYIN-005);
+   /// - keys with the same URLs are one quality, the better-ranked
+@@ -830,6 +838,7 @@ abstract final class DouyinApi {
+       if (text.isNotEmpty) descriptors.putIfAbsent(text, () => const {});
+     }
+ 
++    final audioOnlyVariants = <_Variant>[];
+     final avc = _ranked(
+       data: avcData,
+       flvMap: flvMap,
+@@ -839,6 +848,7 @@ abstract final class DouyinApi {
+       defaultKey: defaultKey,
+       defaultQuality: defaultQuality,
+       codec: null,
++      audioOnlyOut: audioOnlyVariants,
+     );
+     final hevc = _ranked(
+       data: hevcData,
+@@ -914,9 +924,42 @@ abstract final class DouyinApi {
+       candidates.add(kept.length);
+       kept.add(variant);
+     }
++    // Audio-only renditions are one extra selectable quality after every
++    // video tier; aliases keep old ids (`audio`, `audioonly`) resolvable.
++    if (audioOnlyVariants.isNotEmpty) {
++      final audioOnly = _mergeAudioOnly(audioOnlyVariants);
++      kept.add(audioOnly);
++      for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
++        aliases.putIfAbsent(key, () => audioOnly.quality.id);
++      }
++    }
+     return (list: kept, aliases: aliases);
+   }
+ 
++  /// Merges every audio-only variant into one selectable quality, keeping
++  /// the declared FLV and HLS audio lines in order.
++  static _Variant _mergeAudioOnly(List<_Variant> variants) {
++    final lines = <_Line>[];
++    final seen = <String>{};
++    for (final variant in variants) {
++      for (final line in variant.lines) {
++        if (seen.add(line.url.toString())) lines.add(line);
++      }
++    }
++    return (
++      quality: LivePlayQuality(
++        quality: LiveQualityLabel.audioOnlyLabel,
++        id: audioOnlyQualityId,
++        sort: -1,
++        data: List<String>.unmodifiable([for (final line in lines) line.url.toString()]),
++        manualOnly: true,
++      ),
++      lines: lines,
++      codec: null,
++      size: null,
++    );
++  }
++
+   /// [target] with [lines] (union by host, path and codec), its H.264
+   /// quality id and label kept.
+   static _Variant? _merged(_Variant target, List<_Line> lines) {
+@@ -959,6 +1002,9 @@ abstract final class DouyinApi {
+ 
+     /// The codec of every line here (`null`: read it from the quality).
+     required String? codec,
++
++    /// Collects audio-only renditions of the AVC pass for [DouyinApi.qualities].
++    List<_Variant>? audioOnlyOut,
+   }) {
+     final variants = <_Variant>[];
+     final levels = <String, int>{};
+@@ -981,7 +1027,25 @@ abstract final class DouyinApi {
+       add(main?['hls'], StreamFormat.hls);
+       add(_lookup(flvMap, key), StreamFormat.flv);
+       add(_lookup(hlsMap, key), StreamFormat.hls);
+-      if (lines.isEmpty || _audioOnly(key, lines)) continue;
++      if (lines.isEmpty) continue;
++      if (_audioOnly(key, lines)) {
++        // Only the AVC pass contributes the selectable audio-only quality.
++        if (codec == null) {
++          audioOnlyOut?.add((
++            quality: LivePlayQuality(
++              quality: LiveQualityLabel.audioOnlyLabel,
++              id: audioOnlyQualityId,
++              sort: -1,
++              data: List<String>.unmodifiable([for (final line in lines) line.url.toString()]),
++              manualOnly: true,
++            ),
++            lines: lines,
++            codec: null,
++            size: null,
++          ));
++        }
++        continue;
++      }
+ 
+       final id = key;
+       final bitRate = jsonInt(descriptor['v_bit_rate']) ?? jsonInt(sdk['vbitrate']);
+diff --git a/packages/live_core/lib/src/sites/douyin/douyin_site.dart b/packages/live_core/lib/src/sites/douyin/douyin_site.dart
+index e577c8a4..8d5b0220 100644
+--- a/packages/live_core/lib/src/sites/douyin/douyin_site.dart
++++ b/packages/live_core/lib/src/sites/douyin/douyin_site.dart
+@@ -746,15 +746,15 @@ final class DouyinSite extends LiveSite
+     _ => (await getRoomDetailForRefresh(roomId: detail.roomId)).data! as DouyinRoomData,
+   };
+ 
+-  /// The video qualities, best first; an offline room, or a live one without
+-  /// video (only audio or no stream; the detail marks it
+-  /// [LiveRestriction.unplayable]), is `StreamUnavailable` (3.x gave an empty
+-  /// list).
++  /// The video qualities best first, followed by one selectable
++  /// `纯音频` quality when the room offers an audio
++  /// rendition. A room with no stream at all (marked
++  /// [LiveRestriction.unplayable]) is `StreamUnavailable`.
+   @override
+   Future<List<LivePlayQuality>> getPlayQualities({required LiveRoom detail}) async {
+     final data = await _data(detail);
+     final qualities = DouyinApi.qualities(data.streamUrl);
+-    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room ${data.webRid}: no video stream');
++    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room ${data.webRid}: no stream');
+     return qualities;
+   }
+ 
+@@ -793,7 +793,7 @@ final class DouyinSite extends LiveSite
+     final fetched = await _fetch(webRid);
+     final streamUrl = fetched.room.streamUrl;
+     final qualities = DouyinApi.qualities(streamUrl);
+-    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room $webRid: no video stream');
++    if (qualities.isEmpty) throw StreamUnavailable(_site, 'room $webRid: no stream');
+     return DouyinApi.resolution(
+       streamUrl,
+       quality: DouyinApi.qualityFor(streamUrl, quality.id) ?? qualities.first,
+diff --git a/packages/live_core/test/sites/douyin_api_test.dart b/packages/live_core/test/sites/douyin_api_test.dart
+index a99ee885..2ca52bc7 100644
+--- a/packages/live_core/test/sites/douyin_api_test.dart
++++ b/packages/live_core/test/sites/douyin_api_test.dart
+@@ -766,29 +766,40 @@ void main() {
+       expect(qualities.last.sort, 1000000);
+     });
+ 
+-    test('audio-only renditions are not video qualities (REG-DOUYIN-001)', () {
+-      final qualities = DouyinApi.qualities(
+-        streamUrl(
+-          options: [
+-            {'name': '原画', 'sdk_key': 'origin'},
+-            {'name': 'ao', 'sdk_key': 'ao'},
+-            {'name': 'audio', 'sdk_key': 'future_audio'},
+-          ],
+-          data: {
+-            'origin': {
+-              'main': {'flv': 'https://cdn.test/source.flv?expire=1'},
+-            },
+-            'ao': {
+-              'main': {'flv': 'https://cdn.test/source.flv?expire=1&only_audio=1'},
+-            },
+-            'future_audio': {
+-              'main': {'flv': 'https://cdn.test/future.flv?only_audio=true'},
+-            },
++    test('audio-only renditions are one selectable quality (REG-DOUYIN-001)', () {
++      final url = streamUrl(
++        options: [
++          {'name': '原画', 'sdk_key': 'origin'},
++          {'name': 'ao', 'sdk_key': 'ao'},
++          {'name': 'audio', 'sdk_key': 'future_audio'},
++        ],
++        data: {
++          'origin': {
++            'main': {'flv': 'https://cdn.test/source.flv?expire=1'},
+           },
+-        ),
++          'ao': {
++            'main': {'flv': 'https://cdn.test/source.flv?expire=1&only_audio=1'},
++          },
++          'future_audio': {
++            'main': {'flv': 'https://cdn.test/future.flv?only_audio=true'},
++          },
++        },
++      );
++      final qualities = DouyinApi.qualities(url);
++      expect(qualities.map((quality) => quality.selectionId), ['origin', DouyinApi.audioOnlyQualityId]);
++      expect(qualities.first.quality, '原画');
++      expect(qualities.last.quality, LiveQualityLabel.audioOnlyLabel);
++      expect(qualities.last.manualOnly, isTrue);
++      expect(qualities.last.data, contains('https://cdn.test/future.flv?only_audio=true'));
++      final audio = DouyinApi.qualityFor(url, 'future_audio');
++      expect(audio?.selectionId, DouyinApi.audioOnlyQualityId);
++      final resolution = DouyinApi.resolution(
++        url,
++        quality: qualities.last,
++        webRid: '123456',
++        issuedAt: DateTime.utc(2026, 1, 1),
+       );
+-      expect(qualities.map((quality) => quality.selectionId), ['origin']);
+-      expect(qualities.single.quality, '原画');
++      expect(resolution.lines.map((line) => line.url), contains('https://cdn.test/future.flv?only_audio=true'));
+       expect(DouyinApi.qualities(null), isEmpty);
+     });
+ 
+@@ -1079,7 +1090,7 @@ void main() {
+       }
+     });
+ 
+-    test('restriction (unified principle): a live detail without a video stream is unplayable', () {
++    test('restriction (unified principle): a live detail with no stream at all is unplayable', () {
+       expect(enter(const {}, {'status': 2, 'stream_url': stream}).room.restriction, LiveRestriction.none);
+       final bare = enter(const {}, {'status': 2}).room;
+       expect((bare.isLiveNow, bare.restriction), (true, LiveRestriction.unplayable));
+@@ -1090,7 +1101,7 @@ void main() {
+           'flv_pull_url': {'ao': 'https://cdn.test/a.flv?only_audio=1'},
+         },
+       }).room;
+-      expect(audioOnly.restriction, LiveRestriction.unplayable);
++      expect(audioOnly.restriction, LiveRestriction.none);
+       expect(enter(const {}, {'status': 4}).room.restriction, isNull, reason: 'offline: nothing to restrict');
+     });
+ 
+diff --git a/packages/live_store/lib/src/settings/settings_player.dart b/packages/live_store/lib/src/settings/settings_player.dart
+index be93ecad..0dce09f9 100644
+--- a/packages/live_store/lib/src/settings/settings_player.dart
++++ b/packages/live_store/lib/src/settings/settings_player.dart
+@@ -38,7 +38,7 @@ abstract final class _PlayerSettings {
+   /// 3.x's player engine; v4 plays everything with mpv, kept for backups.
+   static const videoPlayerKey = StringSetting('videoPlayerKey', section: 'player', defaultValue: 'mpv');
+ 
+-  /// Preferred quality name on Wi-Fi (`原画`, `蓝光8M`, `蓝光4M`, `超清`, `流畅`).
++  /// Preferred quality name on Wi-Fi (`原画`, `蓝光8M`, `蓝光4M`, `超清`, `流畅`, `纯音频`).
+   static const preferResolution = StringSetting(
+     'preferResolution',
+     section: 'player',
+@@ -54,8 +54,16 @@ abstract final class _PlayerSettings {
+     allowed: resolutions,
+   );
+ 
+-  /// 3.x's quality names (player_consts.dart:25).
+-  static const Set<String> resolutions = {'原画', '蓝光8M', '蓝光4M', '超清', '流畅'};
++  /// 3.x's quality names (player_consts.dart:25) plus the selectable
++  /// audio-only rendition for platforms that expose one (Douyin).
++  static const Set<String> resolutions = {
++    '原画',
++    '蓝光8M',
++    '蓝光4M',
++    '超清',
++    '流畅',
++    LiveQualityLabel.audioOnlyLabel,
++  };
+ 
+   /// Hardware decoding.
+   static const enableCodec = BoolSetting('enableCodec', section: 'player', defaultValue: true);
+-- 
+2.43.0
+

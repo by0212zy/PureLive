@@ -1,0 +1,26 @@
+From 3347f9e4815f7f6e33ca908dd6165e822829d84f Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 21:34:59 +0800
+Subject: [PATCH 11/11] fix: restore previous quality when leaving audio-only
+ mode
+
+---
+ .../lib/features/live_play/logic/room_controller_playback.dart  | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+index 1b7ddcb3..bfe1a575 100644
+--- a/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
++++ b/apps/pure_live/lib/features/live_play/logic/room_controller_playback.dart
+@@ -436,7 +436,7 @@ extension _RoomPlaybackOps on LiveRoomController {
+ 
+   Future<void> _setAudioOnly({required bool enabled}) async {
+     if (_audioOnly == enabled) return;
+-    final audioIndex = enabled ? _audioOnlyQualityIndex() : -1;
++    final audioIndex = _audioOnlyQualityIndex();
+     if (audioIndex >= 0) {
+       // The room has a true pure-audio rendition: switch the playback link
+       // instead of merely turning off the video track, and restore the
+-- 
+2.43.0
+

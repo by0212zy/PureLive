@@ -1,0 +1,39 @@
+From c23fa699a7dab06e1c64ea3105ce3880a45ce561 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:52:26 +0800
+Subject: [PATCH 10/11] fix: const test constructors
+
+---
+ apps/pure_live/test/features/live_play/live_play_more_test.dart | 2 +-
+ .../features/record_settings/record_settings_page_test.dart     | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/apps/pure_live/test/features/live_play/live_play_more_test.dart b/apps/pure_live/test/features/live_play/live_play_more_test.dart
+index 219de70f..aa647cc1 100644
+--- a/apps/pure_live/test/features/live_play/live_play_more_test.dart
++++ b/apps/pure_live/test/features/live_play/live_play_more_test.dart
+@@ -245,7 +245,7 @@ void main() {
+         ..qualities = [
+           const LivePlayQuality(quality: '原画', id: 10000),
+           const LivePlayQuality(quality: '超清', id: 250),
+-          LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
++          const LivePlayQuality(quality: LiveQualityLabel.audioOnlyLabel, id: 'ao', manualOnly: true),
+         ];
+       final controller = controllerFor(site);
+       await controller.start();
+diff --git a/apps/pure_live/test/features/record_settings/record_settings_page_test.dart b/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
+index bd84f473..0d189bd6 100644
+--- a/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
++++ b/apps/pure_live/test/features/record_settings/record_settings_page_test.dart
+@@ -401,7 +401,7 @@ void main() {
+     await _tap(tester, find.byKey(const ValueKey('record-option-超清')));
+     expect(harness.settings.defaultQuality, '超清');
+     await _tap(tester, find.text('默认录制清晰度'));
+-    await _tap(tester, find.byKey(ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
++    await _tap(tester, find.byKey(const ValueKey('record-option-${LiveQualityLabel.audioOnlyLabel}')));
+     expect(harness.settings.defaultQuality, LiveQualityLabel.audioOnlyLabel);
+   });
+ 
+-- 
+2.43.0
+

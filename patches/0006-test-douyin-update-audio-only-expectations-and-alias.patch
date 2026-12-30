@@ -1,0 +1,467 @@
+From a90c2a1624427cc306bb0889b1417b18bdd56f96 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:48:24 +0800
+Subject: [PATCH 06/11] test(douyin): update audio-only expectations and alias
+ coverage
+
+---
+ fixtures/douyin/S02-feed/expected.json        | 160 ++++++++++++++++++
+ .../S04-enter-live-portrait/expected.json     |   8 +
+ fixtures/douyin/S04-enter-live/expected.json  |   8 +
+ fixtures/douyin/S05-reflow-live/expected.json |   8 +
+ .../lib/src/sites/douyin/douyin_api.dart      |  13 +-
+ .../live_core/test/sites/douyin_api_test.dart |   3 +-
+ .../test/sites/douyin_site_test.dart          |   2 +-
+ 7 files changed, 196 insertions(+), 6 deletions(-)
+
+diff --git a/fixtures/douyin/S02-feed/expected.json b/fixtures/douyin/S02-feed/expected.json
+index 85d8499f..412cafb3 100644
+--- a/fixtures/douyin/S02-feed/expected.json
++++ b/fixtures/douyin/S02-feed/expected.json
+@@ -470,6 +470,14 @@
+               "https://pull-flv-f11-admin.douyinliving.com/media/stream-696618136530584402_md.flv?expire=1791107488&sign=89432ef78aa21b1edbd1468a544e023d&s_anchor=1&major_anchor_level=vip&arch_hrchy=s2&rtm_expr_tag=empty_device_type&unique_id=vjsioc-634814994880152581_931_whc_rz&t_id=037-20260927175127BFFD1D173728EC812E4C-SjcWqd",
+               "http://pull-hls-f11.douyinliving.com/media/stream-696618136530584402_md.m3u8?expire=1791107488&sign=ece6162a3d707b65a1e09063685882f6&arch_hrchy=s2&rtm_expr_tag=empty_device_type&s_anchor=1&major_anchor_level=vip&t_id=037-20260927175127BFFD1D173728EC812E4C-SjcWqd"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-f11.douyinliving.com/media/stream-696618136530584402.flv?expire=1791107488&sign=e78f972bfd7bb0f7d9e444e64aac8bea&only_audio=1&eupf_relay_mode=err&major_anchor_level=vip&s_anchor=1&arch_hrchy=s2&rtm_expr_tag=empty_device_type&unique_id=bisstu-457169444052954943_883_eub&t_id=037-20260927175127BFFD1D173728EC812E4C-SjcWqd"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -557,6 +565,14 @@
+               "https://pull-flv-t5-admin.douyincdn.com/third/stream-120158390731932474_md.flv?expire=1791107488&sign=0f54f3219b9d5dff0ef2454c8f918634&volcSecret=0f54f3219b9d5dff0ef2454c8f918634&volcTime=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&unique_id=vpqlia-685512415729081235_838_zek_ec&t_id=037-20260927175127BFFD1D173728EC812E4C-1mAYpv",
+               "http://pull-t5.douyincdn.com/third/stream-120158390731932474_md/index.m3u8?expire=1791107488&sign=483a2b650c48875d3210e1c0c3948522&volcSecret=483a2b650c48875d3210e1c0c3948522&volcTime=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-1mAYpv"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-t5.douyincdn.com/third/stream-120158390731932474.flv?expire=1791107488&sign=c2d8855c18878e919fa7399830579c0d&volcSecret=c2d8855c18878e919fa7399830579c0d&volcTime=1791107488&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&only_audio=1&unique_id=hkbybu-072742920305145260_209_bdk&t_id=037-20260927175127BFFD1D173728EC812E4C-1mAYpv"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -644,6 +660,14 @@
+               "https://pull-flv-h13-admin.douyincdn.com/third/stream-120158232419238748_md.flv?expire=1791107488&sign=20f71bc9b5d98fd0d2e7b145baf10e57&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&major_anchor_level=common&unique_id=bfzevm-894206169766796352_549_ghv_ir&t_id=037-20260927175127BFFD1D173728EC812E4C-7evLxD",
+               "http://pull-hls-h13.douyincdn.com/third/stream-120158232419238748_md.m3u8?expire=1791107488&sign=1e949caf5979416c517aae48f78510b3&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-7evLxD"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-h13.douyincdn.com/third/stream-120158232419238748.flv?expire=1791107488&sign=0566dca2ce305f9e9b722a0ee2dac1b2&arch_hrchy=h1&exp_hrchy=h1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&unique_id=mcwnjt-030767820277231736_680_amb&t_id=037-20260927175127BFFD1D173728EC812E4C-7evLxD"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -740,6 +764,14 @@
+               "https://pull-flv-q1-admin.douyincdn.com/third/stream-120158516825555773_md.flv?keeptime=00093a80&wsSecret=9db65a13e86b94a41d5b3c4175aa69a7&wsTime=6ab8e720&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&major_anchor_level=common&unique_id=cvjwvc-083872173733683220_834_nqf_vw&t_id=037-20260927175127BFFD1D173728EC812E4C-Llbvk6",
+               "http://pull-hls-q1.douyincdn.com/third/stream-120158516825555773_md/playlist.m3u8?keeptime=00093a80&wsSecret=1c846cb7ec4e7d13b74e8f60decb99eb&wsTime=6ab8e720&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-Llbvk6"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-q1.douyincdn.com/third/stream-120158516825555773.flv?keeptime=00093a80&wsSecret=c20ca2bf83dd2105ab1fbda152d900d2&wsTime=6ab8e720&exp_hrchy=h1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&unique_id=tftlft-626470922227115778_972_kfo&t_id=037-20260927175127BFFD1D173728EC812E4C-Llbvk6"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -842,6 +874,14 @@
+               "https://pull-flv-t95-admin.douyincdn.com/third/stream-696616966962545466_md.flv?expire=1791107488&sign=ba825031275405ab7824069a2843c52a&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&unique_id=bdkevm-945950232688834032_174_oeo_nd&t_id=037-20260927175127BFFD1D173728EC812E4C-lfCim2",
+               "http://pull-hls-t95.douyincdn.com/third/stream-696616966962545466_md.m3u8?expire=1791107488&sign=8ea734063ca7bf710b2b76e6573c6ae6&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&rtm_expr_tag=empty_device_type&t_id=037-20260927175127BFFD1D173728EC812E4C-lfCim2"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-t95.douyincdn.com/third/stream-696616966962545466.flv?expire=1791107488&sign=8abf4b67f5ed8e480090a12b7250ffa2&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&unique_id=rkunbl-155355600179213832_880_wwp&t_id=037-20260927175127BFFD1D173728EC812E4C-lfCim2"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -935,6 +975,14 @@
+               "https://pull-flv-l26-admin.douyincdn.com/stage/stream-408388916537983115_md.flv?expire=6ac221a0&sign=0241364d52852cae5be8303d2c25c60e&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&unique_id=vqrzed-091422187206481440_341_kyf_wi&t_id=037-20260927175127BFFD1D173728EC812E4C-eU9cdq",
+               "http://pull-hls-l26.douyincdn.com/stage/stream-408388916537983115_md.m3u8?expire=6ac221a0&sign=24ad6cb533500b58cc01e8497497544c&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-eU9cdq"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-l26.douyincdn.com/stage/stream-408388916537983115.flv?expire=6ac221a0&sign=e787ae57ae092de31bd33c797260832e&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&unique_id=cgiewd-028031502352736039_242_rva&t_id=037-20260927175127BFFD1D173728EC812E4C-eU9cdq"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1022,6 +1070,14 @@
+               "https://pull-flv-t3-admin.douyincdn.com/stage/stream-696619158532522807_md.flv?auth_key=0102579449-9-9-k77u1ux0169539k48va9o7tgh47f8p4q&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&rtm_expr_tag=empty_device_type&unique_id=fxzoyj-767577958954974874_182_gyt_ox&t_id=037-20260927175127BFFD1D173728EC812E4C-Jgk3Ut",
+               "http://pull-t3.douyincdn.com/stage/stream-696619158532522807_md.m3u8?auth_key=5430702716-0-0-549vxp108gu8i9msfbo684o99o562l5v&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-Jgk3Ut"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-t3.douyincdn.com/stage/stream-696619158532522807.flv?auth_key=8889875422-8-0-7m560b55438t7l97d610tf9898532240&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&unique_id=ktpwpr-202142276326493617_630_nkj&t_id=037-20260927175127BFFD1D173728EC812E4C-Jgk3Ut"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1118,6 +1174,14 @@
+               "https://pull-flv-l11-admin.douyincdn.com/third/stream-120158447036793308_md.flv?expire=1791107488&sign=cfab04ba018ea8bd56ac2cc3c9875d96&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&unique_id=feneiq-340871323975886597_303_pff_os&t_id=037-20260927175127BFFD1D173728EC812E4C-Wi5iLI",
+               "http://pull-hls-l11.douyincdn.com/third/stream-120158447036793308_md.m3u8?expire=1791107488&sign=9b0bc66eb0d615057169c0296ab70501&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-Wi5iLI"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-l11.douyincdn.com/third/stream-120158447036793308.flv?expire=1791107488&sign=6546db3261b0f62c47e76aa741280914&rtm_expr_tag=empty_device_type&arch_hrchy=w1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&exp_hrchy=w1&unique_id=aahjhy-941658617418507519_683_scn&t_id=037-20260927175127BFFD1D173728EC812E4C-Wi5iLI"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1211,6 +1275,14 @@
+               "https://pull-flv-l11-admin.douyincdn.com/third/stream-120158386844598748_md.flv?expire=1791107488&sign=bbf858b75302265a6ffc8f5917e8fb3c&rtm_expr_tag=empty_device_type&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&unique_id=wjsakn-300020514723713302_937_vhq_kh&t_id=037-20260927175127BFFD1D173728EC812E4C-jAMNaC",
+               "http://pull-hls-l11.douyincdn.com/third/stream-120158386844598748_md.m3u8?expire=1791107488&sign=ac043b1af7146bb18771dc813a3d7994&rtm_expr_tag=empty_device_type&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-jAMNaC"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-l11.douyincdn.com/third/stream-120158386844598748.flv?expire=1791107488&sign=894706d5aee291b9fd1bd0ac22775574&rtm_expr_tag=empty_device_type&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&unique_id=zcbjza-554414020034964412_070_vkt&t_id=037-20260927175127BFFD1D173728EC812E4C-jAMNaC"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1298,6 +1370,14 @@
+               "https://pull-flv-t11-admin.douyincdn.com/stage/stream-120158438645826359_md.flv?expire=1791107488&sign=46a3b148dd6d664ab0ddc9e118e2a55b&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&major_anchor_level=common&unique_id=scdeef-919067002390762425_256_ymx_fx&t_id=037-20260927175127BFFD1D173728EC812E4C-DIXkxV",
+               "http://pull-hls-t11.douyincdn.com/stage/stream-120158438645826359_md.m3u8?expire=1791107488&sign=25038d0516b34a306cdb9236a5ae9635&rtm_expr_tag=empty_device_type&major_anchor_level=common&arch_hrchy=h1&exp_hrchy=h1&t_id=037-20260927175127BFFD1D173728EC812E4C-DIXkxV"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-t11.douyincdn.com/stage/stream-120158438645826359.flv?expire=1791107488&sign=73e6ab6bd43fe4f73413e3396888f13b&rtm_expr_tag=empty_device_type&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&arch_hrchy=h1&exp_hrchy=h1&unique_id=aullbv-436477006487260102_528_dmo&t_id=037-20260927175127BFFD1D173728EC812E4C-DIXkxV"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1394,6 +1474,14 @@
+               "https://pull-flv-t5-admin.douyincdn.com/third/stream-408388597566669626_md.flv?expire=1791107488&sign=31830b015771fd332c427de3cdf53abc&volcSecret=31830b015771fd332c427de3cdf53abc&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&unique_id=pkveco-793828076806523039_843_jqj_nv&t_id=037-20260927175127BFFD1D173728EC812E4C-eLGoNU",
+               "http://pull-t5.douyincdn.com/third/stream-408388597566669626_md/index.m3u8?expire=1791107488&sign=a3d057e1bf13088d1d03316fcc4560fe&volcSecret=a3d057e1bf13088d1d03316fcc4560fe&volcTime=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-eLGoNU"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-t5.douyincdn.com/third/stream-408388597566669626.flv?expire=1791107488&sign=4d2c5cc064fa1001ec31d5dd5f7bf7dd&volcSecret=4d2c5cc064fa1001ec31d5dd5f7bf7dd&volcTime=1791107488&arch_hrchy=h1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&exp_hrchy=h1&rtm_expr_tag=empty_device_type&unique_id=vcjglg-254835987901929797_394_iau&t_id=037-20260927175127BFFD1D173728EC812E4C-eLGoNU"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1478,6 +1566,14 @@
+               "https://pull-flv-h5-admin.douyincdn.com/stage/stream-408388325578638169_md.flv?expire=1791107488&sign=e0c5576d161e51090d4d7b6b804cb34c&volcSecret=e0c5576d161e51090d4d7b6b804cb34c&volcTime=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&unique_id=rlpgne-415942071267437738_781_shv_ls&t_id=037-20260927175127BFFD1D173728EC812E4C-u04AC7",
+               "http://pull-h5.douyincdn.com/stage/stream-408388325578638169_md/index.m3u8?expire=1791107488&sign=bb8d50be71c240f88ef298af46a2053e&volcSecret=bb8d50be71c240f88ef298af46a2053e&volcTime=1791107488&exp_hrchy=h1&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&t_id=037-20260927175127BFFD1D173728EC812E4C-u04AC7"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-h5.douyincdn.com/stage/stream-408388325578638169.flv?expire=1791107488&sign=8ed8b2cf8a51e70145ad8e656f6ed668&volcSecret=8ed8b2cf8a51e70145ad8e656f6ed668&volcTime=1791107488&exp_hrchy=h1&rtm_expr_tag=empty_device_type&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&arch_hrchy=h1&unique_id=wmuvbz-867284320879632424_403_hxt&t_id=037-20260927175127BFFD1D173728EC812E4C-u04AC7"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1568,6 +1664,14 @@
+               "https://pull-flv-t11-admin.douyincdn.com/third/stream-408386005080998714_md.flv?expire=1791107488&sign=1bed99f63cc0de837cf24b88eb7889ad&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&major_anchor_level=common&unique_id=gennul-240943158718084339_593_vce_om&t_id=037-20260927175127BFFD1D173728EC812E4C-1FQYU8",
+               "http://pull-hls-t11.douyincdn.com/third/stream-408386005080998714_md.m3u8?expire=1791107488&sign=f1f39b2d48e7c49e3d1bf827080109cf&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-1FQYU8"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-t11.douyincdn.com/third/stream-408386005080998714.flv?expire=1791107488&sign=3e4215bd8269602ae3f705a3f8349fbb&eupf_relay_mode=err&major_anchor_level=common&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&only_audio=1&unique_id=rvsduu-058806713240014107_502_bzw&t_id=037-20260927175127BFFD1D173728EC812E4C-1FQYU8"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1652,6 +1756,14 @@
+               "https://pull-flv-l26-admin.douyincdn.com/stage/stream-120158434959556747_md.flv?expire=6ac221a0&sign=1b6f3f3516f546425953c3a8d73384ed&major_anchor_level=common&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&unique_id=epciob-563223369948440417_431_yue_qc&t_id=037-20260927175127BFFD1D173728EC812E4C-HC1paD",
+               "http://pull-hls-l26.douyincdn.com/stage/stream-120158434959556747_md.m3u8?expire=6ac221a0&sign=db732014c676b5542743aa78f7fd0375&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-HC1paD"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-l26.douyincdn.com/stage/stream-120158434959556747.flv?expire=6ac221a0&sign=47cdb2caf15643f1fa78ccac42c51c73&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&unique_id=ctzcdd-643170514146306063_797_ccs&t_id=037-20260927175127BFFD1D173728EC812E4C-HC1paD"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1733,6 +1845,14 @@
+               "https://pull-flv-h26-admin.douyincdn.com/third/stream-120158545822090076_md.flv?expire=6ac221a0&sign=5cc323f70eff753ad14334c84fdb26a2&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&major_anchor_level=common&unique_id=dwmevd-245318187896766126_508_rgz_ff&t_id=037-20260927175127BFFD1D173728EC812E4C-DhjmXM",
+               "http://pull-hls-h26.douyincdn.com/third/stream-120158545822090076_md.m3u8?expire=6ac221a0&sign=80a419400d0e299dd4b32d49173de067&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-DhjmXM"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-h26.douyincdn.com/third/stream-120158545822090076.flv?expire=6ac221a0&sign=29298457da01574ca82a6e6d25853a9a&exp_hrchy=h1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&unique_id=ycqtov-915458921352247985_134_oke&t_id=037-20260927175127BFFD1D173728EC812E4C-DhjmXM"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1820,6 +1940,14 @@
+               "https://pull-flv-l6-admin.douyincdn.com/third/stream-408388855603658791_md.flv?k=91b32fd3786aba5b&t=1791107488&exp_hrchy=w1&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&unique_id=evqiha-310735959196520421_98_aba_ed&t_id=037-20260927175127BFFD1D173728EC812E4C-DnRqLa",
+               "http://pull-hls-l6.douyincdn.com/third/stream-408388855603658791_md/index.m3u8?k=109d491741ea4b24&t=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=w1&major_anchor_level=common&exp_hrchy=w1&t_id=037-20260927175127BFFD1D173728EC812E4C-DnRqLa"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-l6.douyincdn.com/third/stream-408388855603658791.flv?k=a9e1597bb1d2c79d&t=1791107488&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&rtm_expr_tag=empty_device_type&unique_id=adoikn-245595749450214994_55_yev&t_id=037-20260927175127BFFD1D173728EC812E4C-DnRqLa"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1907,6 +2035,14 @@
+               "https://pull-flv-q5-admin.douyincdn.com/third/stream-408386357604385597_md.flv?expire=1791107488&sign=15d698da84918bb9e4155a4f9713de43&volcSecret=15d698da84918bb9e4155a4f9713de43&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&unique_id=dqtzxb-469171982024668873_624_kdh_gi&t_id=037-20260927175127BFFD1D173728EC812E4C-qB4o5h",
+               "http://pull-q5.douyincdn.com/third/stream-408386357604385597_md/index.m3u8?expire=1791107488&sign=9a4c398f8ab7ec3408d2460d1e67a089&volcSecret=9a4c398f8ab7ec3408d2460d1e67a089&volcTime=1791107488&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-qB4o5h"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-q5.douyincdn.com/third/stream-408386357604385597.flv?expire=1791107488&sign=d872fd6d6c4b6b5abecb46005939ffca&volcSecret=d872fd6d6c4b6b5abecb46005939ffca&volcTime=1791107488&arch_hrchy=h1&exp_hrchy=h1&rtm_expr_tag=empty_device_type&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&unique_id=pffcdk-070889871676918044_268_hyp&t_id=037-20260927175127BFFD1D173728EC812E4C-qB4o5h"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -1994,6 +2130,14 @@
+               "https://pull-flv-t5-admin.douyincdn.com/third/stream-408388748767396666_md.flv?expire=1791107488&sign=6fe157f89dc7842c587936d8ee3c0311&volcSecret=6fe157f89dc7842c587936d8ee3c0311&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&unique_id=xvhora-613921959253522589_964_czb_sx&t_id=037-20260927175127BFFD1D173728EC812E4C-b9MnKi",
+               "http://pull-t5.douyincdn.com/third/stream-408388748767396666_md/index.m3u8?expire=1791107488&sign=26045d90ca8b1d2e92c0947f54abffe7&volcSecret=26045d90ca8b1d2e92c0947f54abffe7&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&t_id=037-20260927175127BFFD1D173728EC812E4C-b9MnKi"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-t5.douyincdn.com/third/stream-408388748767396666.flv?expire=1791107488&sign=f0abf8eb50a3d6e1f9ca1c08775a1cd7&volcSecret=f0abf8eb50a3d6e1f9ca1c08775a1cd7&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&only_audio=1&eupf_relay_mode=err&unique_id=jlvxov-033381183344034681_943_bsg&t_id=037-20260927175127BFFD1D173728EC812E4C-b9MnKi"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -2081,6 +2225,14 @@
+               "https://pull-flv-t5-admin.douyincdn.com/stage/stream-120158192556835639_md.flv?expire=1791107488&sign=ee460aa13e66d8b259663c59784d09ef&volcSecret=ee460aa13e66d8b259663c59784d09ef&volcTime=1791107488&exp_hrchy=h1&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&unique_id=aixivs-995601151256827679_359_yvg_rk&t_id=037-20260927175127BFFD1D173728EC812E4C-sGqMu2",
+               "http://pull-t5.douyincdn.com/stage/stream-120158192556835639_md/index.m3u8?expire=1791107488&sign=a7b816f00ea39fd677c639a4e874bc01&volcSecret=a7b816f00ea39fd677c639a4e874bc01&volcTime=1791107488&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&t_id=037-20260927175127BFFD1D173728EC812E4C-sGqMu2"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-t5.douyincdn.com/stage/stream-120158192556835639.flv?expire=1791107488&sign=d844a814ff15cc681d682a6ad29e5b59&volcSecret=d844a814ff15cc681d682a6ad29e5b59&volcTime=1791107488&major_anchor_level=common&exp_hrchy=h1&rtm_expr_tag=empty_device_type&arch_hrchy=h1&only_audio=1&eupf_relay_mode=err&unique_id=yxmvju-164110576884279238_758_snv&t_id=037-20260927175127BFFD1D173728EC812E4C-sGqMu2"
++            ]
+           }
+         ],
+         "geometry": {
+@@ -2168,6 +2320,14 @@
+               "https://pull-flv-q1-admin.douyincdn.com/stage/stream-120158353417569084_md.flv?keeptime=00093a80&wsSecret=2e91c3ed9e47dc1d6511d1cd2d737002&wsTime=6ab8e720&major_anchor_level=common&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&unique_id=tnnasr-882936534061391810_342_gwj_gm&t_id=037-20260927175127BFFD1D173728EC812E4C-4U8enN",
+               "http://pull-hls-q1.douyincdn.com/stage/stream-120158353417569084_md/playlist.m3u8?keeptime=00093a80&wsSecret=bfb99a6355ede9a91241df4ceb98460e&wsTime=6ab8e720&rtm_expr_tag=empty_device_type&arch_hrchy=h1&exp_hrchy=h1&major_anchor_level=common&t_id=037-20260927175127BFFD1D173728EC812E4C-4U8enN"
+             ]
++          },
++          {
++            "id": "ao",
++            "quality": "纯音频",
++            "sort": -1,
++            "urls": [
++              "http://pull-flv-q1.douyincdn.com/stage/stream-120158353417569084.flv?keeptime=00093a80&wsSecret=25abb1477495011f38b1ddcded2830f8&wsTime=6ab8e720&rtm_expr_tag=empty_device_type&only_audio=1&eupf_relay_mode=err&major_anchor_level=common&arch_hrchy=h1&exp_hrchy=h1&unique_id=wyjxrz-618851497671653899_279_sot&t_id=037-20260927175127BFFD1D173728EC812E4C-4U8enN"
++            ]
+           }
+         ],
+         "geometry": {
+diff --git a/fixtures/douyin/S04-enter-live-portrait/expected.json b/fixtures/douyin/S04-enter-live-portrait/expected.json
+index 297fcc46..a01aa766 100644
+--- a/fixtures/douyin/S04-enter-live-portrait/expected.json
++++ b/fixtures/douyin/S04-enter-live-portrait/expected.json
+@@ -78,6 +78,14 @@
+           "https://pull-flv-l11-admin.douyincdn.com/stage/stream-408388649177841809_md.flv?expire=1791107563&sign=e2d4d7ee393b3888ad800653af0b32b8&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&unique_id=rnzarz-804502892345983164_233_mog_rs&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT",
+           "http://pull-hls-l11.douyincdn.com/stage/stream-408388649177841809_md.m3u8?expire=1791107563&sign=f7631eda68984d6d34292f3c1147723f&arch_hrchy=w1&exp_hrchy=w1&major_anchor_level=common&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT"
+         ]
++      },
++      {
++        "id": "ao",
++        "quality": "纯音频",
++        "sort": -1,
++        "urls": [
++          "http://pull-flv-l11.douyincdn.com/stage/stream-408388649177841809.flv?expire=1791107563&sign=ad00e52d4cd68942d3c5b387bae3af83&major_anchor_level=common&arch_hrchy=w1&exp_hrchy=w1&only_audio=1&eupf_relay_mode=err&unique_id=ghdbet-030744965666451189_740_ccm&t_id=037-2026092717524256ADD9A061D3AEC3A8B3-S0oeIT"
++        ]
+       }
+     ],
+     "geometry": {
+diff --git a/fixtures/douyin/S04-enter-live/expected.json b/fixtures/douyin/S04-enter-live/expected.json
+index 47d5608a..4a238aee 100644
+--- a/fixtures/douyin/S04-enter-live/expected.json
++++ b/fixtures/douyin/S04-enter-live/expected.json
+@@ -78,6 +78,14 @@
+           "https://pull-flv-f11-admin.douyinliving.com/media/stream-120120965258019666_md.flv?expire=1791107560&sign=0307ff13b445193beac66d15aef6b248&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&unique_id=zllocn-000119310752762962_015_krb_ru&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ",
+           "http://pull-hls-f11.douyinliving.com/media/stream-120120965258019666_md.m3u8?expire=1791107560&sign=314b3426ec665a87e923ead1c91c4dbf&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ"
+         ]
++      },
++      {
++        "id": "ao",
++        "quality": "纯音频",
++        "sort": -1,
++        "urls": [
++          "http://pull-flv-f11.douyinliving.com/media/stream-120120965258019666.flv?expire=1791107560&sign=d712eb1b5180877ba9904bc09d37d78e&s_anchor=1&only_audio=1&eupf_relay_mode=err&major_anchor_level=vip&arch_hrchy=s2&unique_id=qlcvwl-443393616637207662_436_mga&t_id=037-202609271752400D055109BA46B80A37FD-JGi7lQ"
++        ]
+       }
+     ],
+     "geometry": {
+diff --git a/fixtures/douyin/S05-reflow-live/expected.json b/fixtures/douyin/S05-reflow-live/expected.json
+index 6978b205..f9a2c59b 100644
+--- a/fixtures/douyin/S05-reflow-live/expected.json
++++ b/fixtures/douyin/S05-reflow-live/expected.json
+@@ -78,6 +78,14 @@
+           "https://pull-flv-f11-admin.douyinliving.com/media/stream-120120965258019666_md.flv?expire=1791107493&sign=1e80e03e09e546139bc0d62b50206891&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&rtm_expr_tag=reflow_room_info&unique_id=nrlaxi-764450926650128608_588_hpw_bd&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign",
+           "http://pull-hls-f11.douyinliving.com/media/stream-120120965258019666_md.m3u8?expire=1791107493&sign=7d272c38c2ab92bad41b670456a20c5d&rtm_expr_tag=reflow_room_info&s_anchor=1&arch_hrchy=s2&major_anchor_level=vip&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign"
+         ]
++      },
++      {
++        "id": "ao",
++        "quality": "纯音频",
++        "sort": -1,
++        "urls": [
++          "http://pull-flv-f11.douyinliving.com/media/stream-120120965258019666.flv?expire=1791107493&sign=79883855f52a4a7af1755e4c43b40606&s_anchor=1&arch_hrchy=s2&rtm_expr_tag=reflow_room_info&only_audio=1&eupf_relay_mode=err&major_anchor_level=vip&unique_id=fzieft-215581437840704554_510_yqt&t_id=037-202609271751330CDD960CC5BEC23CD774-rfsign"
++        ]
+       }
+     ],
+     "geometry": {
+diff --git a/packages/live_core/lib/src/sites/douyin/douyin_api.dart b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+index 758e145d..4336c5e9 100644
+--- a/packages/live_core/lib/src/sites/douyin/douyin_api.dart
++++ b/packages/live_core/lib/src/sites/douyin/douyin_api.dart
+@@ -839,6 +839,7 @@ abstract final class DouyinApi {
+     }
+ 
+     final audioOnlyVariants = <_Variant>[];
++    final audioOnlyKeys = <String>{};
+     final avc = _ranked(
+       data: avcData,
+       flvMap: flvMap,
+@@ -849,6 +850,7 @@ abstract final class DouyinApi {
+       defaultQuality: defaultQuality,
+       codec: null,
+       audioOnlyOut: audioOnlyVariants,
++      audioOnlyKeys: audioOnlyKeys,
+     );
+     final hevc = _ranked(
+       data: hevcData,
+@@ -925,11 +927,10 @@ abstract final class DouyinApi {
+       kept.add(variant);
+     }
+     // Audio-only renditions are one extra selectable quality after every
+-    // video tier; aliases keep old ids (`audio`, `audioonly`) resolvable.
++    // video tier; every audio-only key stays resolvable as an alias.
+     if (audioOnlyVariants.isNotEmpty) {
+-      final audioOnly = _mergeAudioOnly(audioOnlyVariants);
+-      kept.add(audioOnly);
+-      for (final key in {'ao', 'audio', 'audioonly', 'onlyaudio'}) {
++      kept.add(_mergeAudioOnly(audioOnlyVariants));
++      for (final key in audioOnlyKeys) {
+         aliases.putIfAbsent(key, () => audioOnlyQualityId);
+       }
+     }
+@@ -1005,6 +1006,9 @@ abstract final class DouyinApi {
+ 
+     /// Collects audio-only renditions of the AVC pass for [DouyinApi.qualities].
+     List<_Variant>? audioOnlyOut,
++
++    /// Every audio-only key seen in the AVC pass, for alias lookup.
++    Set<String>? audioOnlyKeys,
+   }) {
+     final variants = <_Variant>[];
+     final levels = <String, int>{};
+@@ -1031,6 +1035,7 @@ abstract final class DouyinApi {
+       if (_audioOnly(key, lines)) {
+         // Only the AVC pass contributes the selectable audio-only quality.
+         if (codec == null) {
++          audioOnlyKeys?.add(key);
+           audioOnlyOut?.add((
+             quality: LivePlayQuality(
+               quality: LiveQualityLabel.audioOnlyLabel,
+diff --git a/packages/live_core/test/sites/douyin_api_test.dart b/packages/live_core/test/sites/douyin_api_test.dart
+index d08d4a24..11ca25ff 100644
+--- a/packages/live_core/test/sites/douyin_api_test.dart
++++ b/packages/live_core/test/sites/douyin_api_test.dart
+@@ -368,7 +368,7 @@ void main() {
+       final expected = (legacy['qualities'] as List).cast<Map<String, dynamic>>();
+       expect(expected.map((quality) => quality['id']), ['full_hd1', 'hd1', 'sd2', 'sd1']);
+       final qualities = DouyinApi.qualities(parsed.streamUrl);
+-      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md']);
++      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md', 'ao']);
+       for (final old in expected) {
+         final alias = DouyinApi.qualityFor(parsed.streamUrl, old['id'])!;
+         expect(alias.data, old['urls'], reason: '${old['id']} is ${alias.id}');
+@@ -539,6 +539,7 @@ void main() {
+         'sd': (540, 952),
+         'ld': (480, 847),
+         'md': (240, 423),
++        'ao': (null, null),
+       });
+       expect(sizes('S04-enter-live', '547977714661')['origin'], (1920, 1080));
+       // The game room's original quality declares no resolution anywhere:
+diff --git a/packages/live_core/test/sites/douyin_site_test.dart b/packages/live_core/test/sites/douyin_site_test.dart
+index 8ea48968..362018e1 100644
+--- a/packages/live_core/test/sites/douyin_site_test.dart
++++ b/packages/live_core/test/sites/douyin_site_test.dart
+@@ -903,7 +903,7 @@ void main() {
+       expect((room.danmakuData! as DouyinDanmakuArgs).userId, (legacy['danmakuData'] as Map)['userId']);
+       expect((room.danmakuData! as DouyinDanmakuArgs).roomId, _roomId);
+       final qualities = await site.getPlayQualities(detail: room);
+-      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md']);
++      expect(qualities.map((quality) => quality.id), ['origin', 'hd', 'sd', 'ld', 'md', 'ao']);
+       expect(http.requests, hasLength(4), reason: 'the streams come with the detail');
+     });
+ 
+-- 
+2.43.0
+

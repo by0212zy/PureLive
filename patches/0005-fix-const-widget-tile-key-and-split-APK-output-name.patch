@@ -1,0 +1,45 @@
+From 0d4c9fbbb4930e45e82445c629e0cab83c5dd4a4 Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 18:35:48 +0800
+Subject: [PATCH 05/11] fix: const widget, tile key and split APK output name
+
+---
+ .github/workflows/build-douyin-audio-apk.yml                 | 2 +-
+ .../lib/features/live_play/buttons/stream_menu.dart          | 5 +++--
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/build-douyin-audio-apk.yml b/.github/workflows/build-douyin-audio-apk.yml
+index 5febfe3e..0fa7db7d 100644
+--- a/.github/workflows/build-douyin-audio-apk.yml
++++ b/.github/workflows/build-douyin-audio-apk.yml
+@@ -66,7 +66,7 @@ jobs:
+         working-directory: apps/pure_live
+         run: |
+           set -euo pipefail
+-          flutter build apk --release --target-platform android-arm64
++          flutter build apk --release --split-per-abi --target-platform android-arm64
+ 
+       - name: Stage APK
+         run: |
+diff --git a/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart b/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
+index 0fdd9053..271f6a97 100644
+--- a/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
++++ b/apps/pure_live/lib/features/live_play/buttons/stream_menu.dart
+@@ -659,11 +659,12 @@ class RoomQualityLinePanel extends StatelessWidget {
+                 ),
+                 if (audioUrls.isNotEmpty) ...[
+                   const SizedBox(height: AppSpacing.xs),
+-                  PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
++                  const PanelGroupTitle(LiveQualityLabel.audioOnlyLabel),
+                   PanelCard(
+                     children: [
+-                      for (final url in audioUrls)
++                      for (final (index, url) in audioUrls.indexed)
+                         _AudioLinkTile(
++                          key: ValueKey('live-play-audio-link-$index'),
+                           url: url,
+                           onCopy: () async {
+                             try {
+-- 
+2.43.0
+
