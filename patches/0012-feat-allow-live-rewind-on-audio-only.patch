@@ -1,0 +1,73 @@
+From 7bc3dc09b933e4cbd5395a52d8eb8fd72fe181aa Mon Sep 17 00:00:00 2001
+From: by0212zy <by0212zy@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 05:26:27 +0800
+Subject: [PATCH] feat(player): allow live cache rewind for audio-only playback
+
+---
+ packages/live_player/lib/src/mpv_engine.dart  |  4 +++-
+ packages/live_player/lib/src/session.dart     |  1 -
+ .../live_player/test/live_rewind_test.dart    | 23 +++++++++++++++++++
+ 3 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/packages/live_player/lib/src/mpv_engine.dart b/packages/live_player/lib/src/mpv_engine.dart
+index f8bdc0af..6d8d21e2 100644
+--- a/packages/live_player/lib/src/mpv_engine.dart
++++ b/packages/live_player/lib/src/mpv_engine.dart
+@@ -336,7 +336,9 @@ final class MpvEngine
+   @override
+   Future<void> open(EngineMedia media) async {
+     _rewindBudget.reset();
+-    final diskRewind = config.liveRewindEnabled && _diskRewindUsable && !media.onDemand && !media.audioOnly;
++    // Audio-only live streams use the same demuxer disk cache as video so the
++    // live rewind timeline is scrubbable when the setting is enabled.
++    final diskRewind = config.liveRewindEnabled && _diskRewindUsable && !media.onDemand;
+     _roomGainDb = media.volumeGainDb?.clamp(-12, 12);
+     _diagnosticOpens++;
+     _subtitleBridge.onMediaChanged();
+diff --git a/packages/live_player/lib/src/session.dart b/packages/live_player/lib/src/session.dart
+index 41a86d33..5dd193df 100644
+--- a/packages/live_player/lib/src/session.dart
++++ b/packages/live_player/lib/src/session.dart
+@@ -578,7 +578,6 @@ final class PlaybackSession {
+     if (_disposed ||
+         engine is! LiveRewindCache ||
+         (_plan?.onDemand ?? true) ||
+-        _state.audioOnly ||
+         _state.recovery != 0 ||
+         !const {PlaybackStatus.playing, PlaybackStatus.paused}.contains(_state.status)) {
+       return null;
+diff --git a/packages/live_player/test/live_rewind_test.dart b/packages/live_player/test/live_rewind_test.dart
+index 903e6446..fafa1188 100644
+--- a/packages/live_player/test/live_rewind_test.dart
++++ b/packages/live_player/test/live_rewind_test.dart
+@@ -45,4 +45,27 @@ void main() {
+     expect(engine.calls.where((call) => call.startsWith('seek')), isEmpty);
+     expect(await session.liveRewindWindow(), isNull, reason: 'the new source has not reported position');
+   });
++
++  test('audio-only live playback keeps a seekable rewind window', () async {
++    final engine = FakeEngine()
++      ..liveRanges = () async => const [LiveRewindRange(Duration(seconds: 6), Duration(seconds: 20))];
++    final session = PlaybackSession(engine: () async => engine, opener: MediaOpener());
++    addTearDown(session.dispose);
++    await session.open(
++      PlaybackRequest(
++        site: SiteIds.bilibili,
++        plan: PlaybackPlan(sources: [LineSource(LivePlayLine('https://example.test/audio.flv'))]),
++        audioOnly: true,
++      ),
++    );
++    engine.emit(const EnginePosition(Duration(seconds: 15)));
++    expect((await session.liveRewindWindow())?.position, const Duration(seconds: 15));
++    expect(await session.seekLiveCache(const Duration(seconds: 8)), isTrue);
++    // Toggling audio-only mode via the player button also keeps the timeline.
++    await session.setAudioOnly(enabled: false);
++    expect(await session.seekLiveCache(const Duration(seconds: 10)), isTrue);
++    await session.setAudioOnly(enabled: true);
++    expect((await session.liveRewindWindow())?.position, const Duration(seconds: 10));
++    expect(engine.calls.where((call) => call.startsWith('seek')), ['seek 8', 'seek 10']);
++  });
+ }
+-- 
+2.43.0
+
