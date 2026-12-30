@@ -64,6 +64,7 @@ void main() {
     // Toggling audio-only mode via the player button also keeps the timeline.
     await session.setAudioOnly(enabled: false);
     expect(await session.seekLiveCache(const Duration(seconds: 10)), isTrue);
+    engine.emit(const EnginePosition(Duration(seconds: 10)));
     await session.setAudioOnly(enabled: true);
     expect((await session.liveRewindWindow())?.position, const Duration(seconds: 10));
     expect(engine.calls.where((call) => call.startsWith('seek')), ['seek 8', 'seek 10']);
